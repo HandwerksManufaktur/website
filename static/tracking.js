@@ -121,8 +121,13 @@ function hinweis() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-cookie-wahl]')) hinweis(); });
 
+// 🔴 Noah, 30.11.2026: „man sollte da nicht den cookie hinweis bei unserer seite sehen“ — läuft die Seite eingebettet
+// (Vorschaufenster „Erstellt von HandwerksManufaktur“ im Fuß der Kundenseiten), gibt es keinen Cookie-Hinweis,
+// keine Analyse und keinen Zähler-Aufruf: das ist kein Besuch.
+const eingebettet = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const wahl = lies();
-if (wahl === 'accepted') laden();
+if (eingebettet) { /* nichts */ }
+else if (wahl === 'accepted') laden();
 else if (!wahl) {
   // erst nach dem ersten Bild, damit der Hinweis Ladezeit und Hero nicht stört
   const zeigen = () => setTimeout(hinweis, 900);
@@ -164,7 +169,7 @@ document.addEventListener('hwm:konzept', e => ereignis('konzept_anfrage', e.deta
    im Browser (kein Cookie, kein localStorage) und schickt keine Nutzer-Kennung; die Aufruf-Kennung lebt nur im Speicher
    dieser einen Seite. Gespeichert wird im Worker seiten-zaehler (system/apps/seiten-zaehler): Seite, Ereignis, Klickziel,
    Herkunfts-Host, Handy/Desktop, Land — keine IP. Läuft nur auf der echten Domain. */
-if (echt && !test) {
+if (echt && !test && !eingebettet) {
   const Z = 'https://seiten-zaehler.handwerksmanufaktur.workers.dev/z';
   const id = Math.random().toString(36).slice(2, 12);
   const geraet = innerWidth < 768 ? 'm' : 'd';
