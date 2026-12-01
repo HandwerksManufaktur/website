@@ -416,7 +416,7 @@ import html as _html
 import json as _json
 
 NEU_V = "9"
-SEITENBILD_V = {"5": 2,  # Kirchner: neue Seite live (02.12.2026)
+SEITENBILD_V = {"5": 3,  # Kirchner: neue Seite live (02.12.2026)
                 "schillinger": 3,  # Porträt „Der Meister“ neu gesetzt (20.11.2026)
                 "15": 2,  # Schuster Erisried: Über-uns-Bild + Überschrift neu aufgenommen (22.11.2026)
                 "ess": 2}  # Erwin Schmidt: neues Hero-Video der Live-Seite (Noah, 22.11.2026: „läuft noch die alte fassung“)
