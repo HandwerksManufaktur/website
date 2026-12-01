@@ -416,7 +416,8 @@ import html as _html
 import json as _json
 
 NEU_V = "9"
-SEITENBILD_V = {"schillinger": 3,  # Porträt „Der Meister“ neu gesetzt (20.11.2026)
+SEITENBILD_V = {"5": 2,  # Kirchner: neue Seite live (02.12.2026)
+                "schillinger": 3,  # Porträt „Der Meister“ neu gesetzt (20.11.2026)
                 "15": 2,  # Schuster Erisried: Über-uns-Bild + Überschrift neu aufgenommen (22.11.2026)
                 "ess": 2}  # Erwin Schmidt: neues Hero-Video der Live-Seite (Noah, 22.11.2026: „läuft noch die alte fassung“)
 NEU_KOPF = f'<link rel="stylesheet" href="/static/seiten-neu.css?v={NEU_V}">'
@@ -662,7 +663,7 @@ s.ersetze('<meta property="og:title" content="HandwerksManufaktur – Websites, 
 s.ersetze('<h1><span class="w">Mehr Aufträge.</span> <span class="w">Mehr Bewerber.</span> <span class="w">Aus deinem Umkreis.</span></h1>',
           '<h1><span class="w">Dein Handwerk.</span> <span class="w">Unsere Baustelle.</span></h1>')  # Noah, 15.11.2026: „genau passend, ist perfekt“
 s.ersetze('<p class="lead">Website, Fotos und Social-Media-Werbung für Handwerksbetriebe.</p>',
-          '<p class="lead">Wir bauen deine Website und bringen dir<br class="dsk-br"> qualifizierte Kunden und Mitarbeiter aus deinem Umkreis.</p>')  # Noah, 20.11.2026: „qualifizierte Kunden und Mitarbeiter aus deinem Umkreis.“ in die nächste Zeile (ersetzt 18.11.)
+          '<p class="lead">Wir bringen dir planbar qualifizierte Kunden und Mitarbeiter<br class="dsk-br"> aus deinem Umkreis, bauen dir deine Website und bringen dich<br class="dsk-br"> bei Google und ChatGPT nach oben.</p>')  # Noah, 02.12.2026 (ersetzt 20.11.)
 # Aufbau wie shk…/start-neu/: Firma → drei Leistungen (einfache Karten) → Ergebnisse → Stimmen → Team → Kontakt.
 # Die drei Säulen in Logo-Form stehen schon im Hero und kommen hier nicht noch einmal (Noah, 14.11.2026);
 # Problem-Szenen, Google-Mechanik und Foto-Band stehen auf den Unterseiten.
@@ -768,8 +769,8 @@ def _vorne(zug, neu):
 _teile[1] = _vorne(_teile[1], LB_NEU_1); _teile[2] = _vorne(_teile[2], LB_NEU_2)
 # Reihenfolge wie im Websites-Raster (Noah, 19.11.2026 abends: Wagenknecht „nicht ganz oben“, SD Hirsch, Schillinger, Koller,
 # Dinkel, W&W Bau weiter nach vorn). Obere Leiste = erste Hälfte des Rasters, untere = zweite.
-LB_FOLGE = [["Entenmann Haustechnik", "Irlbacher Gebäudetechnik", "SD Hirsch", "Björn Schillinger", "Zimmerei Koller", "Dinkel Metallbau", "W&amp;W Bau",
-             "Zimmerei Knappich", "Küchenhaus Hirschvogel", "Baustoffe Kirchner", "Wohner Elektrotechnik", "Baureize", "Resch Bau"],
+LB_FOLGE = [["Entenmann Haustechnik", "Irlbacher Gebäudetechnik", "Baustoffe Kirchner", "SD Hirsch", "Björn Schillinger", "Zimmerei Koller", "Dinkel Metallbau", "W&amp;W Bau",
+             "Zimmerei Knappich", "Küchenhaus Hirschvogel", "Wohner Elektrotechnik", "Baureize", "Resch Bau"],
             ["Planung Hindelang", "Dachbau Kraus", "Schwaighofer", "Erwin Schmidt &amp; Sohn", "Vogel Holzbau", "Maser Tankschutz",
              "Schreinerei Kreitner", "Schuster Erisried", "Juwelier Wagenknecht", "Weber Metallbau", "Malermeister Müller"]]
 # Senftleben raus (Noah, 21.11.2026: „bei websites brauchen wir die seite von senftleben eigentlich nicht mit reinnehmen“)
@@ -1225,15 +1226,15 @@ _LG = "/static/assets/img/logos/"
 RASTER = [  # (Name, k, Form, Logo, Satz) — nur Querformate (Noah, 21.11.2026: „die seiten bei website unterseite eher waagrecht, irlbacher
             # ist schon fast senkrecht und die seite ist abgeschnitten“): breit = ganze Reihe 2:1, Wohner/ESS/Kreitner seit 21.11. auch ganze Reihe (Noah: „die queren projekte wie wohner … sind alle erstaunlich klein“)
     ("Entenmann Haustechnik", "entenmann", "breit", "logo-entenmann-haustechnik.png", "Eine Seite je Leistung, dazu Notdienst."),
+    ("Baustoffe Kirchner", "kirchner", "", "logo-baustoffe-thaining-kirchner.png", "Vom Tiefbau bis zum Containerdienst."),
     ("SD Hirsch", "sdhirsch", "", "logo-sd-hirsch-weiss.png", "Eine Seite je Produkt, auch auf Englisch."),
     ("Björn Schillinger", "schillinger", "", "logo-bjoern-schillinger.png", "Eigene Seiten für Schränke und Küchen."),
-    ("Dinkel Metallbau", "dinkel", "", "logo-dinkel-metallbau-weiss.png", "Von Treppen bis Zäune, für Tübingen."),
     ("Irlbacher Gebäudetechnik", "irlbacher", "breit", "logo-irlbacher.png", "Fotos vom Shooting und eine eigene Jobseite."),
+    ("Dinkel Metallbau", "dinkel", "", "logo-dinkel-metallbau-weiss.png", "Von Treppen bis Zäune, für Tübingen."),
     ("W&amp;W Bau", "ww", "", "logo-ww-bau.png", "Sieben Leistungsseiten, dazu Jobs."),
     ("Zimmerei Knappich", "knappich", "", "logo-zimmerei-knappich.png", "Projekte vom Holzhaus bis zum Carport."),
-    ("Küchenhaus Hirschvogel", "hirschvogel", "", "logo-kuechenhaus-hirschvogel.png", "Eine Seite je Küchenlinie."),
     ("Zimmerei Koller", "koller", "breit", "logo-zimmerei-koller.png", "Eigene Seiten für Holzhaus und Aufstockung."),
-    ("Baustoffe Kirchner", "kirchner", "", "logo-baustoffe-thaining-kirchner.png", "Vom Tiefbau bis zum Containerdienst."),
+    ("Küchenhaus Hirschvogel", "hirschvogel", "", "logo-kuechenhaus-hirschvogel.png", "Eine Seite je Küchenlinie."),
     ("Baureize", "baureize", "", "logo-baureize.png", "Maurer- und Estricharbeiten mit Galerie."),
     ("Resch Bau", "resch", "", "logo-resch-bau.png", "Massivhausbau, dazu der AwSV-Fachbetrieb."),
     ("Wohner Elektrotechnik", "wohner", "breit", "wohner_elektrotechnik_weiss_cropped.png", "PV, Speicher und Wallbox mit Projekten."),

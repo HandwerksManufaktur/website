@@ -47,6 +47,9 @@ FORM = {"": (1280, 800, 1440), "breit": (1920, 960, 1920), "zwei": (1640, 560, 1
 # damit nichts abgeschnitten wird; der 16:10-Film h<k>.webm bleibt für Handy/Tablet (data-src-mobil).
 GROSS = set()  # seit 21.11.2026 keine quadratischen Kacheln mehr (Noah: „eher waagrecht, irlbacher ist schon fast senkrecht und die seite ist abgeschnitten“)
 
+# Zusatz-CSS nur für die Aufnahme: Pause-Knopf des Hero-Films gehört nicht in die Kachel (02.12.2026)
+AUFNAHME_CSS = {"kirchner": "[data-video-pause]{display:none!important}"}
+
 
 def vorher_quellen():
     """Alte Website je Betrieb — nur belegte Aufnahmen, nie geraten (siehe Rückmeldung im Commit)."""
@@ -117,7 +120,8 @@ def aufnehmen(k, nur_film=None):
     zus = "-q" if nur_film == "gross" else ""
     ARBEIT.mkdir(parents=True, exist_ok=True)
     out = ARBEIT / f"h{k}{zus}"
-    env = {"HERO_W": str(fw), "HERO_H": str(fh), "SEITE_W": str(sw), "SEITE_MAX": "12000", "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"}
+    env = {"HERO_W": str(fw), "HERO_H": str(fh), "SEITE_W": str(sw), "SEITE_MAX": "12000", "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+           "HERO_CSS": AUFNAHME_CSS.get(k, "")}
     r = subprocess.run(["node", "hero_aufnehmen.mjs", url, str(out), "9"], cwd=AUDIT, env=env, capture_output=True, text=True,
                        stdin=subprocess.DEVNULL, timeout=240)
     info = json.loads(r.stdout.strip().splitlines()[-1])
