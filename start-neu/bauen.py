@@ -663,7 +663,7 @@ s.ersetze('<meta property="og:title" content="HandwerksManufaktur – Websites, 
 s.ersetze('<h1><span class="w">Mehr Aufträge.</span> <span class="w">Mehr Bewerber.</span> <span class="w">Aus deinem Umkreis.</span></h1>',
           '<h1><span class="w">Dein Handwerk.</span> <span class="w">Unsere Baustelle.</span></h1>')  # Noah, 15.11.2026: „genau passend, ist perfekt“
 s.ersetze('<p class="lead">Website, Fotos und Social-Media-Werbung für Handwerksbetriebe.</p>',
-          '<p class="lead">Wir bringen dir planbar qualifizierte Kunden und Mitarbeiter<br class="dsk-br"> aus deinem Umkreis, bauen dir deine Website und bringen dich<br class="dsk-br"> bei Google und ChatGPT nach oben.</p>')  # Noah, 02.12.2026 (ersetzt 20.11.)
+          '<p class="lead">Wir bringen dir planbar qualifizierte Kunden und Mitarbeiter<br class="dsk-br"> aus deinem Umkreis und bringen dich bei Google und ChatGPT nach oben.</p>')  # Noah, 02.12.2026 (ersetzt 20.11.)
 # Aufbau wie shk…/start-neu/: Firma → drei Leistungen (einfache Karten) → Ergebnisse → Stimmen → Team → Kontakt.
 # Die drei Säulen in Logo-Form stehen schon im Hero und kommen hier nicht noch einmal (Noah, 14.11.2026);
 # Problem-Szenen, Google-Mechanik und Foto-Band stehen auf den Unterseiten.
