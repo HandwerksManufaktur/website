@@ -178,7 +178,8 @@ main.pa > section:nth-of-type(n+3):nth-of-type(odd){background:var(--papier-2)}
     if(first&&last)return M.indexOf(" "+f1+" ")>-1?"Herr "+last:W.indexOf(" "+f1+" ")>-1?"Frau "+last:first+" "+last;
     return last||"";
   }
-  var full=g("invitee_full_name"),firma=g("answer_1");
+  function rein(s){try{return /[\u00c2-\u00f4][\u0080-\u00bf]/.test(s)&&!/[^\u0000-\u00ff]/.test(s)?decodeURIComponent(escape(s)):s}catch(e){return s}}
+  var full=rein(g("invitee_full_name")),firma=rein(g("answer_1"));
   if(/\s[-–—|]\s/.test(full)&&!firma){firma=full.split(/\s+[-–—|]\s+/).slice(1).join(" - ")}
   firma=firma.slice(0,70);if(!/^[^<>]{1,70}$/.test(firma))firma="";
   var MON={januar:0,februar:1,"märz":2,april:3,mai:4,juni:5,juli:6,august:7,september:8,oktober:9,november:10,dezember:11};
