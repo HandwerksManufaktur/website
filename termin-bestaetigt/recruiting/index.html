@@ -258,7 +258,7 @@ section.vw .vw-zahl b{font-size:52px}
 @media(max-width:900px){section.vw .vw-oben{grid-template-columns:1fr}</style>
 <script id="vw-aktiv">(function(){var d=document.documentElement;d.classList.add("vw-js");
 var mp4=!!document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"');
-var zu=function(v){if(!v.src&&v.dataset.src){var s=v.dataset.src;if(!mp4&&/raster\/h[a-z]+\.mp4$/.test(s))s=s.replace(/\.mp4$/,".webm");v.src=s}var p=v.play();if(p&&p.catch)p.catch(function(){})};
+var zu=function(v){if(!v.src&&v.dataset.src){var s=v.dataset.src;if(!mp4&&s.indexOf("/raster/h")>-1)s=s.slice(0,-4)+".webm";v.src=s}var p=v.play();if(p&&p.catch)p.catch(function(){})};
 if(!("IntersectionObserver" in window)){d.classList.remove("vw-js");return}
 var io=new IntersectionObserver(function(es){es.forEach(function(e){var t=e.target;
 if(t.tagName==="VIDEO"){if(e.isIntersecting)zu(t);else if(!t.paused)t.pause();return}
