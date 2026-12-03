@@ -725,12 +725,12 @@ def karte(bild, alt, pos, titel, zeile, text, ziel, knopf):
 LEISTUNGS_SEK = ('<section class="sek leistungen-sek" id="system">' + '<div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Unsere Leistungen</span>'
                  '<h2>Drei Baustellen<br class="dsk-br"> übernehmen wir für dich.</h2></div><div class="ergebnisse">'
                  # Fette Zeile = abgenommene H1 der Unterseite, Text je ein kurzer Satz (Noah, 15.11.2026)
-                 + karte("zimmerei-schneider", "Zwei Zimmerer von Zimmerei Schneider in der Werkstatt", "50% 30%", "Website", "Wir bauen. Du ziehst ein.",
-                         "Eine Seite je Leistung, mit deinem Ort drin.", "websites", "Mehr zur Website")
                  + karte("senftleben-team-wagen", "Das Team von Senftleben Haustechnik vor den Firmenwagen", "50% 30%", "Neue Kunden", "Du fährst hin. Den Rest machen wir.",
                          "Anfragen aus deinem Umkreis, direkt an dich.", "neukundengewinnung", "Mehr zu neuen Kunden")
                  + karte("erwin-schmidt-team", "Das Team von Erwin Schmidt &amp; Sohn", "50% 30%", "Neue Mitarbeiter", "Wir suchen. Du stellst ein.",
                          "Bewerbungen von Fachkräften aus deinem Umkreis.", "mitarbeitergewinnung", "Mehr zu neuen Mitarbeitern")
+                 + karte("zimmerei-schneider", "Zwei Zimmerer von Zimmerei Schneider in der Werkstatt", "50% 30%", "Website", "Wir bauen. Du ziehst ein.",
+                         "Eine Seite je Leistung, mit deinem Ort drin.", "websites", "Mehr zur Website")
                  + f'</div><p class="leistungen-zusatz reveal">Die Fotos und Videos dafür drehen wir bei dir im Betrieb. <a class="textlink" href="/foto-video/">Foto &amp; Video {PFEIL}</a></p></div></section>'
                  '<style>/* Entwurf (start-neu/bauen.py) */.leistungen-zusatz{margin-top:28px;font-size:17px;line-height:1.5;color:var(--tinte-2);text-align:center}'
                  '.leistungen-sek .erg-zeile em{font-size:clamp(24px,2.2vw,30px)}'
@@ -904,6 +904,9 @@ assert _n == 1 and _sek2.count('class="stimme ') == 98, _sek2.count('class="stim
 s.h = s.h[:_a] + _sek2 + s.h[_e:]
 assert s.h.count('<h2>So sehen unsere Seiten aus.</h2>') == 1
 s.h = s.h.replace('<h2>So sehen unsere Seiten aus.</h2>', '<h2>Bezugsfertig.</h2>')  # wie auf der Websites-Seite
+# Laufband „Bezugsfertig.“ raus aus der Startseite, Website-Karte an Platz 3 (Noah, 03.12.2026: „den Reiter raus … Website-Thema auf Kachel Nummer 3“);
+# alle Betriebe aus dem Laufband stehen im Raster auf /websites/.
+_a = s.h.index('<section class="sek laufband" id="gefunden">'); s.h = s.h[:_a] + s.h[s.h.index('</section>', _a) + len('</section>'):]
 # Satz unter „Über 150 Betriebe vertrauen uns.“ fällt weg (Noah, 21.11.2026: „Von der Zimmerei über den Heizungsbauer bis zum Autohaus.“ das weg)
 s.ersetze(' Von der Zimmerei bis zum Autohaus.', '')
 # Unter „Wer hinter der Handwerksmanufaktur steht“: Foto & Video. Noah, 20.11.2026: „einfach eine Art Bildergalerie … sehr
