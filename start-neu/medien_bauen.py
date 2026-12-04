@@ -67,7 +67,7 @@ GALERIE = [
     ("se-hammer", P(SE, 41), "shk", "Sanitär & Heizung", "Senftleben Haustechnik"),
     ("cs-schleifen", K / "cs-metalldesign/09.jpg", "metall", "Metallbau", "CS Metalldesign"),
     ("kr-team", K / "kreitner/19.jpg", "holz", "Schreinerei", "Schreinerei Kreitner"),
-    ("ir-lager", SHK / "irlbacher-josef-lager.jpg", "shk", "Sanitär & Heizung", "Irlbacher Gebäudetechnik"),
+    # ir-lager (irlbacher-josef-lager.jpg) raus: Noah, 04.12.2026 „ein schlechtes Bild … überall rausmachen“
     ("maler", PRAXIS / "foto-maler-woerner-team.jpg", "bau", "Maler", "Malerbetrieb Wörner"),
     ("hv-schubladen", K / "hirschvogel/13.jpg", "holz", "Küchenbau", "Küchenhaus Hirschvogel"),
     ("ki-kabine", K / "kirchner/05.jpg", "bau", "Tiefbau", "Kirchner Thaining"),
