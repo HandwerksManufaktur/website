@@ -42,4 +42,4 @@ User-agent: Bingbot
 Allow: /
 Disallow: /cdn-cgi/
 
-Sitemap: https://handwerksmanufaktur.digital/sitemap.xml
+Sitemap: https://gewerke.handwerksmanufaktur.digital/sitemap.xml

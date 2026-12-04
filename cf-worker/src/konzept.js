@@ -292,7 +292,7 @@ export function mailBetrieb(d, logo, logoVerloren = false) {
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#16130E;max-width:560px">`
     + `<p>${esc(anrede)}</p>${absaetze.map(a => `<p>${esc(a)}</p>`).join('')}`
     + `<p><a href="${CAL_KONZEPT}" style="display:inline-block;background:#16130E;color:#FAF7F1;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Termin aussuchen</a></p>`
-    + `<p>Beste Grüße<br>Noah</p><p style="color:#6b6258;font-size:13px">Noah Seelau · HandwerksManufaktur<br>+49 8194 7174990 · <a href="https://handwerksmanufaktur.digital/" style="color:#6b6258">handwerksmanufaktur.digital</a></p></div>`;
+    + `<p>Beste Grüße<br>Noah</p><p style="color:#6b6258;font-size:13px">Noah Seelau · HandwerksManufaktur<br>+49 8194 7174990 · <a href="https://gewerke.handwerksmanufaktur.digital/" style="color:#6b6258">handwerksmanufaktur.digital</a></p></div>`;
   return { betreff: logo && !logoVerloren ? 'Dein Website-Konzept' : 'Dein Website-Konzept: dein Logo fehlt noch', text, html };
 }
 

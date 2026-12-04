@@ -400,8 +400,8 @@ zeig(0);const h=location.hash.match(/^#bewerben-(\w+)/);if(h)waehle(h[1]);})();
 
 
 def jobposting():
-    org = {"@type": "Organization", "name": "HandwerksManufaktur Ltd.", "sameAs": "https://handwerksmanufaktur.digital/",
-           "logo": "https://handwerksmanufaktur.digital/static/assets/img/favicon.svg"}
+    org = {"@type": "Organization", "name": "HandwerksManufaktur Ltd.", "sameAs": "https://gewerke.handwerksmanufaktur.digital/",
+           "logo": "https://gewerke.handwerksmanufaktur.digital/static/assets/img/favicon.svg"}
     jobs = []
     for s in STELLEN:
         text = (f"<p>{s['satz']}</p><p>Deine Aufgaben:</p><ul>" + "".join(f"<li>{x}</li>" for x in s["aufgaben"]) +
@@ -411,7 +411,7 @@ def jobposting():
                      "datePosted": "2026-11-21", "validThrough": "2027-03-31", "employmentType": s["jp_typ"],
                      "hiringOrganization": org, "jobLocationType": "TELECOMMUTE", "directApply": True,
                      "applicantLocationRequirements": [{"@type": "Country", "name": n} for n in ("Deutschland", "Österreich", "Schweiz")],
-                     "url": f"https://handwerksmanufaktur.digital/karriere/#stelle-{s['id']}"})
+                     "url": f"https://gewerke.handwerksmanufaktur.digital/karriere/#stelle-{s['id']}"})
     return '<script type="application/ld+json">' + json.dumps(jobs, ensure_ascii=False) + "</script>"
 
 
@@ -420,7 +420,7 @@ def bauen():
     alt_titel = re.search(r"<title>(.*?)</title>", h).group(1)
     alt_beschr = re.search(r'<meta name="description" content="([^"]*)"', h).group(1)
     h = h.replace(alt_titel, TITEL).replace(alt_beschr, BESCHR)
-    h = h.replace("https://handwerksmanufaktur.digital/ueber-uns/", "https://handwerksmanufaktur.digital/karriere/")
+    h = h.replace("https://gewerke.handwerksmanufaktur.digital/ueber-uns/", "https://gewerke.handwerksmanufaktur.digital/karriere/")
     # Vorlade-Bilder von Über uns raus, das Hero-Standbild der Karriereseite rein
     h, n = re.subn(r'<link rel="preload" as="image"[^>]*>', "", h)
     assert n >= 1, n

@@ -252,7 +252,7 @@ body{-webkit-font-smoothing:antialiased;font-size:15px}
 <body>
 
 <div class="header">
-  <a class="header-logo" href="https://handwerksmanufaktur.digital/" aria-label="HandwerksManufaktur"><img src="/assets/logo-hm-quer-schwarz.svg" alt="HandwerksManufaktur" width="137" height="37"></a>
+  <a class="header-logo" href="https://gewerke.handwerksmanufaktur.digital/" aria-label="HandwerksManufaktur"><img src="/assets/logo-hm-quer-schwarz.svg" alt="HandwerksManufaktur" width="137" height="37"></a>
   <div class="header-badge">Website Onboarding</div>
 </div>
 <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -438,11 +438,11 @@ body{-webkit-font-smoothing:antialiased;font-size:15px}
           <div class="divider"></div>
           <div class="dsgvo-box" onclick="toggleDsgvo()">
             <div class="dsgvo-check" id="dsgvoBox"></div>
-            <div class="dsgvo-text">Ich habe die <a href="https://handwerksmanufaktur.digital/datenschutz/" target="_blank">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Daten zu. <span style="color:var(--accent)">*</span></div>
+            <div class="dsgvo-text">Ich habe die <a href="https://gewerke.handwerksmanufaktur.digital/datenschutz/" target="_blank">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Daten zu. <span style="color:var(--accent)">*</span></div>
           </div>
           <div class="dsgvo-box" onclick="toggleBildrechte()" style="margin-top:10px">
             <div class="dsgvo-check" id="bildrechteBox"></div>
-            <div class="dsgvo-text">Ich erkläre für unseren Betrieb: Die HandwerksManufaktur darf die bei uns angefertigten Foto- und Videoaufnahmen, unseren Firmennamen und unser Logo sowie Kundenstimmen, die wir abgeben (z.B. Bewertungen, Interviews, Videos), als Referenz verwenden (z.B. Website, Portfolio, Präsentationen, Social Media). Ich stelle sicher, dass alle abgebildeten Personen – insbesondere unsere Mitarbeiter – vor den Aufnahmen eingewilligt haben, und stelle die HandwerksManufaktur von Ansprüchen Dritter frei. Details siehe <a href="https://handwerksmanufaktur.digital/agb/" target="_blank">§ 17 AGB</a>. <span style="color:var(--accent)">*</span></div>
+            <div class="dsgvo-text">Ich erkläre für unseren Betrieb: Die HandwerksManufaktur darf die bei uns angefertigten Foto- und Videoaufnahmen, unseren Firmennamen und unser Logo sowie Kundenstimmen, die wir abgeben (z.B. Bewertungen, Interviews, Videos), als Referenz verwenden (z.B. Website, Portfolio, Präsentationen, Social Media). Ich stelle sicher, dass alle abgebildeten Personen – insbesondere unsere Mitarbeiter – vor den Aufnahmen eingewilligt haben, und stelle die HandwerksManufaktur von Ansprüchen Dritter frei. Details siehe <a href="https://gewerke.handwerksmanufaktur.digital/agb/" target="_blank">§ 17 AGB</a>. <span style="color:var(--accent)">*</span></div>
           </div>
           <div style="margin-top:10px;padding:13px 16px;background:var(--accent-dim);border:1px solid var(--border);border-radius:var(--radius);font-size:13.5px;line-height:1.55">
             <b>📄 Vorlage für euer Team</b><br>
@@ -800,7 +800,7 @@ function updateEinwLink() {
   const a = document.getElementById('einwLink');
   if (!a) return;
   const fn = (document.getElementById('firmaName') || {}).value || '';
-  a.href = 'https://handwerksmanufaktur.digital/einwilligung/' + (fn.trim() ? '?betrieb=' + encodeURIComponent(fn.trim()) : '');
+  a.href = 'https://gewerke.handwerksmanufaktur.digital/einwilligung/' + (fn.trim() ? '?betrieb=' + encodeURIComponent(fn.trim()) : '');
 }
 function toggleBildrechte() {
   bildrechteChecked = !bildrechteChecked;
