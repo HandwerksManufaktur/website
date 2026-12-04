@@ -188,7 +188,7 @@ if (echt && !test && !eingebettet) {
   // Cockpit, WER die Seite angesehen hat (website_tracking.py löst die Buchung über danke_automat.db zu Name + Firma auf)
   let ich = 0, lead = '';
   try { ich = localStorage.getItem('hwm-ich') === '1' ? 1 : 0; const q = new URLSearchParams(location.search);
-    lead = (q.get('hwm_lead') || (danke ? q.get('invitee_uuid') : '') || '').replace(/[^\w-]/g, '').slice(0, 40); } catch (x) {}
+    lead = (q.get('hwm_lead') || (danke ? new URLSearchParams(window.__TQ || location.search).get('invitee_uuid') : '') || '').replace(/[^\w-]/g, '').slice(0, 40); } catch (x) {}
   const senden = (t, extra) => {
     const d = JSON.stringify(Object.assign({ t, s: location.hostname, p: location.pathname, g: geraet, id, w: innerWidth, i: ich }, lead ? { lead } : {}, extra || {}));
     try { if (!(navigator.sendBeacon && navigator.sendBeacon(Z, new Blob([d], { type: 'text/plain' })))) fetch(Z, { method: 'POST', body: d, keepalive: true, mode: 'no-cors' }); } catch (x) {}
