@@ -137,7 +137,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-cookie-wah
 const eingebettet = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const wahl = lies();
 if (eingebettet) { /* nichts */ }
-else if (danke) { aufnahmeLaden(); if (wahl === 'accepted') laden(); }
+else if (danke) { aufnahmeLaden(); }   // Danke-Seiten: nie GA4/Hotjar (Adresse enthält Name/Termin), nur eigene Zählung
 else if (wahl === 'accepted') laden();
 else if (!wahl) {
   // erst nach dem ersten Bild, damit der Hinweis Ladezeit und Hero nicht stört
