@@ -47,7 +47,7 @@ STELLEN = [
                        "Erfahrung im Vertrieb ist schön, aber kein Muss."],
         "bekommen": ["Fixum plus Provision für jeden qualifizierten Termin und bei jedem Abschluss. Nach oben nicht gedeckelt, jede verdiente Provision wird zu 100 % ausgezahlt.",
                      "Skripte, einen klaren Ablauf und Einarbeitung direkt durch Noah.",
-                     "Hauptsächlich warme Leads und ein validiertes Produkt."],
+                     "Hauptsächlich warme Kontakte und ein validiertes Produkt."],
         "jp_typ": "FULL_TIME",
     },
     {
@@ -64,7 +64,7 @@ STELLEN = [
                        "Du arbeitest selbstständig und hältst, was du zusagst."],
         "bekommen": ["Feste Vergütung, die Höhe klären wir im Gespräch.",
                      "Kampagnen mit belegten Ergebnissen, etwa 37 Bad-Anfragen für einen Betrieb oder eine Stelle in 18 Tagen besetzt.",
-                     "Reports, Lead-Mails und Auswertungen laufen automatisch. Du kümmerst dich um das, was zählt."],
+                     "Reports, Anfrage-Mails und Auswertungen laufen automatisch. Du kümmerst dich um das, was zählt."],
         "jp_typ": "FULL_TIME",
     },
     {
@@ -169,7 +169,7 @@ def main_html():
              ("Ein Gehalt, das gleich bleibt, egal was du leistest.", "Fixum plus Provision, nach oben nicht gedeckelt."),
              ("Kollegen, die nur Dienst nach Vorschrift machen.", "Ein Team, das Bock hat und sich gegenseitig pusht."),
              ("Eine Schulung im Jahr, wenn das Budget reicht.", "Wissen aus fünfstelligen Coaching-Invests."),
-             ("Leadlisten, die schon zehnmal abtelefoniert wurden.", "Hauptsächlich warme Leads, ein Skript, das funktioniert, und ein klarer Ablauf."),
+             ("Adresslisten, die schon zehnmal abtelefoniert wurden.", "Hauptsächlich warme Kontakte und ein klarer Ablauf."),
              ("Ein Produkt, für das du dich am Telefon schämst.", "Echte Lösungen für gestandene Unternehmen.")]
     x_ic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
     vergleich = ('<section class="sek kr-vgl-sek"><div class="wrap"><div class="kopfzeile mitte reveal"><span class="kicker">Gut zu wissen</span>'
