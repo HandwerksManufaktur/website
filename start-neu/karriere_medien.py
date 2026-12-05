@@ -36,9 +36,7 @@ FILM = [  # Noah, 21.11.2026: Hout-Bay-Clip (C1921, Blick in die Kamera) raus, G
     (f"{EP}/2025/Kapstadt, Südafrika/Kamera Videos/C1536.MP4", 1.0, 1.4, True),                          # Globus, erst wenn er sich schon dreht (Noah 21.11.: „kürzer oder wo es schon in motion ist“)
     (f"{EP}/2025/Kapstadt, Südafrika/Linos Head/Videos/C1604.MP4", 2.6, 2.4, True),
     (f"{EP}/2025/Singapur/Videos Sony A7IV/C0585.MP4", 5.4, 2.4, True),
-    (f"{EP}/2025/Tulum, Mexico/Kamera Videos/C1184.MP4", 86.8, 2.4, True),                            # Arbeiten am Strand in Tulum (Noah 21.11.: statt Motorrad-Clip lieber ein Work-Clip)
-    (f"{EP}/2026/Kuala Lumpur, Malaysia/Kamera Videos/C2223.MP4", 5.0, 2.6, True),
-]
+]  # Noah, 05.12.2026: „alle palmen bilder raus“ → Strand Tulum und Kuala Lumpur (Palmblatt) raus
 
 
 def ff(*args):
@@ -172,9 +170,10 @@ def handy():
 # Noahs eigene Arbeitsfotos aus dem Bewerber-Funnel (firma/sales-funnel/assets/Arbeit) für „Lerne uns kennen“ und „Was wir bieten“
 ARBEIT = WURZEL.parent / "sales-funnel/assets/Arbeit"
 # Noah, 21.11.2026: Kultur = Café in Split mit Kollegen, das bisherige Kultur-Bild geht zu „Wen wir suchen“, „Arbeite von überall“ als Mini-Collage
-FOTOS = {"mission": "Bild mit Kunde.JPG", "geschichte": "Einzelbild.jpg", "setup": "arbeiten am strand 3.JPG",
-         "kultur": "gemeinsam arbeiten split.JPG", "wen": "gemeinsam arbeiten 1.jpg", "calls": "calls am strand.JPG",
-         "vietnam": "arbeiten aus vietnam.JPG", "mexico": "arbeiten aus mexico.JPG"}
+# Noah, 05.12.2026: keine Palmen/Strand/Pool → Setup = Büro, Collage = Teamtisch + Bergblick statt Strand und Pool
+FOTOS = {"mission": "Bild mit Kunde.JPG", "geschichte": "Einzelbild.jpg", "buero": "arbeiten aus Deutschland büro 1.JPG",
+         "kultur": "gemeinsam arbeiten split.JPG", "wen": "gemeinsam arbeiten 1.jpg", "teamtisch": "weiterbildung.JPG",
+         "vietnam": "arbeiten aus vietnam.JPG", "bergblick": "arbeiten aus kapstadt.JPG"}
 
 
 def fotos():

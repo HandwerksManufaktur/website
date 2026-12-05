@@ -40,13 +40,14 @@ STELLEN = [
         "aufgaben": ["Du telefonierst mit Inhabern von Handwerksbetrieben.",
                      "Du weckst Interesse und legst qualifizierte Termine in den Kalender unseres Sales-Teams.",
                      "Du hältst jeden Anruf sauber im CRM fest.",
-                     "Läuft es gut, wirst du schnell Setter und später auch Closer."],
-        "mitbringen": ["Lust aufs Telefonieren und ein dickes Fell.",
+                     "Wer gut performt, wird Setter, später Closer und kann bei uns Teamleiter werden."],
+        "mitbringen": ["Lust aufs Telefonieren und Dranbleiben: Jedes Nein bringt dich näher ans Ja.",
+                       "Vollzeit, montags bis freitags zwischen 7 und 17 Uhr.",
                        "Ruhiger Arbeitsplatz, Headset und stabiles Internet.",
                        "Erfahrung im Vertrieb ist schön, aber kein Muss."],
-        "bekommen": ["Fixum, dazu Provision pro erschienenem Termin und pro Abschluss.",
+        "bekommen": ["Fixum plus Provision für jeden qualifizierten Termin und bei jedem Abschluss. Nach oben nicht gedeckelt, jede verdiente Provision wird zu 100 % ausgezahlt.",
                      "Skripte, einen klaren Ablauf und Einarbeitung direkt durch Noah.",
-                     "Ein Angebot, bei dem Termine leicht kommen."],
+                     "Hauptsächlich warme Leads und ein validiertes Produkt."],
         "jp_typ": "FULL_TIME",
     },
     {
@@ -122,8 +123,8 @@ ABLAUF = [
 ]
 FRAGEN = [
     ("Brauche ich Erfahrung?", "Für die Opener-Stelle nicht, du wirst eingearbeitet. Im Account Management hilft Erfahrung mit Meta-Ads, im Backoffice Erfahrung im Büro."),
-    ("Wo arbeite ich?", "Von wo du willst. Wir arbeiten komplett remote, Noah selbst ist viel unterwegs."),
-    ("Wie wird bezahlt?", "Als Opener bekommst du ein Fixum, dazu Provision pro erschienenem Termin und pro Abschluss. Die beiden anderen Stellen haben eine feste Vergütung. Die Zahlen nennen wir dir im ersten Gespräch."),
+    ("Wo arbeite ich?", "Remote. Deine Stunden planst du montags bis freitags zwischen 7 und 17 Uhr flexibel."),
+    ("Wie wird bezahlt?", "Als Opener bekommst du ein Fixum plus Provision für jeden qualifizierten Termin und bei jedem Abschluss, nach oben nicht gedeckelt und zu 100 % ausgezahlt. Die beiden anderen Stellen haben eine feste Vergütung. Die Zahlen nennen wir dir im ersten Gespräch."),
     ("Muss ich einen Lebenslauf schicken?", "Nein. Ein paar kurze Fragen im Formular reichen, den Rest klären wir am Telefon."),
     ("Was passiert nach dem Absenden?", "Noah meldet sich bei dir am Telefon oder per Mail."),
 ]
@@ -135,15 +136,15 @@ def main_html():
                     for i, (t, x) in enumerate(WERTE))
     ic = lambda d: f'<span class="kr-ic"><svg viewBox="0 0 24 24" aria-hidden="true">{d}</svg></span>'
     bieten = (
-        '<article class="kb kb-a reveal"><div class="kb-collage"><img src="/static/assets/img/karriere/a-calls-1400.webp" alt="Call mit Laptop am Strand" loading="lazy" decoding="async"><img src="/static/assets/img/karriere/a-vietnam-800.webp" alt="Laptop am Fenster über der Stadt" loading="lazy" decoding="async"><img src="/static/assets/img/karriere/a-mexico-800.webp" alt="Laptop am Pool unter dem Sonnenschirm" loading="lazy" decoding="async"></div>'
+        '<article class="kb kb-a reveal"><div class="kb-collage"><img src="/static/assets/img/karriere/a-vietnam-1400.webp" alt="Laptop am Fenster über der Stadt" loading="lazy" decoding="async"><img src="/static/assets/img/karriere/a-teamtisch-800.webp" alt="Team am Besprechungstisch" loading="lazy" decoding="async"><img src="/static/assets/img/karriere/a-bergblick-800.webp" alt="Laptop am Fenster mit Blick auf die Berge" loading="lazy" decoding="async"></div>'
         '<span class="kr-verlauf" aria-hidden="true"></span><div class="kb-text"><span class="kb-kicker">100 % remote</span><h3>Arbeite von überall.</h3>'
         '<p>Du brauchst einen Laptop, gutes Internet und den Anspruch, Ergebnisse zu liefern. Von wo aus, ist uns egal.</p></div></article>'
         '<article class="kb kb-zahl reveal"><b class="kb-gross">150+</b><h3>Betriebe dabei</h3><p>Über 150 Betriebe vertrauen uns. Ein ehrliches Produkt, das funktioniert.</p></article>'
         '<article class="kb kb-zahl reveal"><b class="kb-gross">5,0<span>★</span></b><h3>Sterne bei Google</h3><p>Bei über 50 Bewertungen von unseren Kunden.</p></article>'
         '<article class="kb kb-team reveal"><span class="kb-kicker">Das Team</span><h3>Ein Kern-Team, das sich gegenseitig pusht.</h3>'
         '<p>Wir sind klein, und jeder gibt Vollgas. Was bei einem funktioniert, teilen wir direkt mit allen. So wird jeder von Woche zu Woche besser.</p></article>'
-        f'<article class="kb reveal">{ic(IC_WACHSEN)}<h3>Du wächst mit</h3><p>Wer Gas gibt, übernimmt schnell mehr Verantwortung.</p><span class="kb-leiter"><span>Opener</span><i>→</i><span>Setter</span><i>→</i><span>Closer</span></span></article>'
-        f'<article class="kb reveal">{ic(IC_INHABER)}<h3>1-zu-1 mit Noah</h3><p>Step by step an die Hand genommen, mit Wissen aus fünfstelligen Coachings.</p></article>'
+        f'<article class="kb reveal">{ic(IC_WACHSEN)}<h3>Deine Entwicklung</h3><p>Wir bauen gerade unser Sales-Team auf. Wer gut performt, kann bei uns Teamleiter werden.</p><span class="kb-leiter"><span>Opener</span><i>→</i><span>Setter</span><i>→</i><span>Closer</span></span></article>'
+        f'<article class="kb reveal">{ic(IC_INHABER)}<h3>Sales-Coaching</h3><p>1:1-Feedback und enge Betreuung, mit Wissen aus fünfstelligen Coachings.</p></article>'
         f'<article class="kb kb-breit reveal">{ic(IC_KI)}<h3>Viel läuft automatisch</h3><p>Unsere KI-Agents übernehmen einen großen Teil vom Kleinkram. Du kümmerst dich um das, was wirklich zählt.</p>'
         '<span class="kb-chips"><span>CRM</span><span>Automationen</span><span>KI-Agents</span></span></article>')
     ablauf = "".join(f'<li class="kr-schritt reveal"><span class="kr-snr">{i + 1}</span><h3>{t}</h3><p>{x}</p></li>'
@@ -154,9 +155,9 @@ def main_html():
           f'<div class="tk-name"><b>Du?</b><span>Dein Platz im Team</span></div></div><p class="tk-knopf">Jetzt bewerben {PFEIL}</p></a>')
     KENNEN = [
         ("mission", "Unsere Mission", "Wir sorgen dafür, dass Handwerksbetriebe online gefunden werden und neue Kunden & Mitarbeiter bekommen.", "Noah mit einem Kunden auf dem Betriebshof", "50% 30%"),
-        ("geschichte", "Unsere Geschichte", "Noah kommt selbst aus einer Handwerkerfamilie und hat die HandwerksManufaktur 2019 gegründet. Mittlerweile vertrauen uns über 150 Betriebe.", "Noah am Laptop", "60% 35%"),
-        ("setup", "Unser Setup", "Wir arbeiten komplett remote. Wo du sitzt, ist im Endeffekt egal, Hauptsache die Ergebnisse passen.", "Arbeitsplatz mit Laptop am Strand", "50% 50%"),
-        ("kultur", "Unsere Kultur", "Wir bauen ein Team aus A-Playern, die Vollgas geben und sich gegenseitig pushen. Feedback gibt’s bei uns direkt und ehrlich.", "Noah mit zwei Kollegen beim Arbeiten im Café", "50% 64%"),
+        ("geschichte", "Unsere Geschichte", "Seit 2019 arbeiten wir ausschließlich für Handwerksbetriebe, über 150 Betriebe vertrauen uns. Jetzt vergrößern wir unser Sales-Team.", "Noah am Laptop", "60% 35%"),
+        ("buero", "Unser Setup", "Wir arbeiten remote. Deine Stunden kannst du montags bis freitags zwischen 7 und 17 Uhr flexibel planen.", "Arbeitsplatz mit Bildschirm und Laptop", "50% 50%"),
+        ("kultur", "Unsere Kultur", "Wir bauen ein Team aus Leuten, die wirklich Bock haben – durchzuziehen, zu wachsen, sich weiterzubilden und das Beste aus ihrem Leben zu machen.", "Noah mit zwei Kollegen beim Arbeiten im Café", "50% 64%"),
     ]
     kennen = ('<section class="sek kr-kennen-sek" id="kennenlernen"><div class="wrap"><div class="kopfzeile mitte reveal"><span class="kicker">Lerne uns kennen</span>'
               '<h2>Wir sind die HandwerksManufaktur.</h2></div><div class="kr-kennen">' + "".join(
@@ -164,11 +165,11 @@ def main_html():
                   f'<h3>{titel}</h3><p>{text}</p></article>' for k, titel, text, alt, pos in KENNEN) + '</div></div></section>')
     # Noah, 21.11.2026: „rechts noch krassere Sachen … die Sektion ist bisschen zu simpel“ → je Zeile: was im normalen Job nervt, daneben wie es bei uns ist
     PAARE = [("Jeden Tag eine Stunde Stau auf dem Weg ins Büro.", "Laptop auf und los, egal von wo du arbeitest."),
-             ("Stempeln um 8, Feierabend erst, wenn der Chef geht.", "Feste Kernzeiten, den Rest teilst du dir selbst ein."),
-             ("Ein Gehalt, das gleich bleibt, egal was du leistest.", "Mehr Leistung heißt bei uns auch mehr Geld."),
+             ("Stempeln um 8, Feierabend erst, wenn der Chef geht.", "Montags bis freitags zwischen 7 und 17 Uhr, deine Stunden planst du flexibel."),
+             ("Ein Gehalt, das gleich bleibt, egal was du leistest.", "Fixum plus Provision, nach oben nicht gedeckelt."),
              ("Kollegen, die nur Dienst nach Vorschrift machen.", "Ein Team, das Bock hat und sich gegenseitig pusht."),
              ("Eine Schulung im Jahr, wenn das Budget reicht.", "Wissen aus fünfstelligen Coaching-Invests."),
-             ("Leadlisten, die schon zehnmal abtelefoniert wurden.", "Ein Skript, das funktioniert, und ein klarer Ablauf."),
+             ("Leadlisten, die schon zehnmal abtelefoniert wurden.", "Hauptsächlich warme Leads, ein Skript, das funktioniert, und ein klarer Ablauf."),
              ("Ein Produkt, für das du dich am Telefon schämst.", "Echte Lösungen für gestandene Unternehmen.")]
     x_ic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
     vergleich = ('<section class="sek kr-vgl-sek"><div class="wrap"><div class="kopfzeile mitte reveal"><span class="kicker">Gut zu wissen</span>'
