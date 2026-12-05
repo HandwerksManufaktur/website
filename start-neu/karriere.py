@@ -138,7 +138,7 @@ def main_html():
         '<article class="kb kb-a reveal"><div class="kb-collage"><img src="/static/assets/img/karriere/a-calls-1400.webp" alt="Call mit Laptop am Strand" loading="lazy" decoding="async"><img src="/static/assets/img/karriere/a-vietnam-800.webp" alt="Laptop am Fenster über der Stadt" loading="lazy" decoding="async"><img src="/static/assets/img/karriere/a-mexico-800.webp" alt="Laptop am Pool unter dem Sonnenschirm" loading="lazy" decoding="async"></div>'
         '<span class="kr-verlauf" aria-hidden="true"></span><div class="kb-text"><span class="kb-kicker">100 % remote</span><h3>Arbeite von überall.</h3>'
         '<p>Du brauchst einen Laptop, gutes Internet und den Anspruch, Ergebnisse zu liefern. Von wo aus, ist uns egal.</p></div></article>'
-        '<article class="kb kb-zahl reveal"><b class="kb-gross">150+</b><h3>Betriebe betreut</h3><p>Ein ehrliches Produkt, das für die Betriebe funktioniert.</p></article>'
+        '<article class="kb kb-zahl reveal"><b class="kb-gross">150+</b><h3>Betriebe dabei</h3><p>Über 150 Betriebe vertrauen uns. Ein ehrliches Produkt, das funktioniert.</p></article>'
         '<article class="kb kb-zahl reveal"><b class="kb-gross">5,0<span>★</span></b><h3>Sterne bei Google</h3><p>Bei über 50 Bewertungen von unseren Kunden.</p></article>'
         '<article class="kb kb-team reveal"><span class="kb-kicker">Das Team</span><h3>Ein Kern-Team, das sich gegenseitig pusht.</h3>'
         '<p>Wir sind klein, und jeder gibt Vollgas. Was bei einem funktioniert, teilen wir direkt mit allen. So wird jeder von Woche zu Woche besser.</p></article>'
@@ -154,7 +154,7 @@ def main_html():
           f'<div class="tk-name"><b>Du?</b><span>Dein Platz im Team</span></div></div><p class="tk-knopf">Jetzt bewerben {PFEIL}</p></a>')
     KENNEN = [
         ("mission", "Unsere Mission", "Wir sorgen dafür, dass Handwerksbetriebe online gefunden werden und neue Kunden & Mitarbeiter bekommen.", "Noah mit einem Kunden auf dem Betriebshof", "50% 30%"),
-        ("geschichte", "Unsere Geschichte", "Noah kommt selbst aus einer Handwerkerfamilie und hat die HandwerksManufaktur 2019 gegründet. Mittlerweile haben wir über 150 Betriebe betreut.", "Noah am Laptop", "60% 35%"),
+        ("geschichte", "Unsere Geschichte", "Noah kommt selbst aus einer Handwerkerfamilie und hat die HandwerksManufaktur 2019 gegründet. Mittlerweile vertrauen uns über 150 Betriebe.", "Noah am Laptop", "60% 35%"),
         ("setup", "Unser Setup", "Wir arbeiten komplett remote. Wo du sitzt, ist im Endeffekt egal, Hauptsache die Ergebnisse passen.", "Arbeitsplatz mit Laptop am Strand", "50% 50%"),
         ("kultur", "Unsere Kultur", "Wir bauen ein Team aus A-Playern, die Vollgas geben und sich gegenseitig pushen. Feedback gibt’s bei uns direkt und ehrlich.", "Noah mit zwei Kollegen beim Arbeiten im Café", "50% 64%"),
     ]

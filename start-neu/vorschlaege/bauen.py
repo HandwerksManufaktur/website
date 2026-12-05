@@ -153,7 +153,7 @@ POSITIV = [  # von Noah am 15.11.2026 genommen
                         'Servus, ich bin Noah, Gründer der Handwerksmanufaktur. Dass wir nur fürs Handwerk arbeiten, kommt nicht von ungefähr. '
                         'Meine drei Brüder haben alle im Handwerk gelernt. Zwei davon sind Meister. Zusätzlich haben wir in der Familie mehrere Handwerksbetriebe. '
                         'Dadurch habe ich schon von klein auf täglich mitgekriegt, wie es im Handwerk wirklich zugeht. '
-                        'In den letzten 8 Jahren haben wir über 150 Firmen betreut und wissen mittlerweile ganz genau, was ein Handwerksbetrieb online braucht, damit Kunden und Bewerber bei ihm landen.', N)])],
+                        'Über 150 Firmen vertrauen uns, und wir wissen mittlerweile ganz genau, was ein Handwerksbetrieb online braucht, damit Kunden und Bewerber bei ihm landen.', N)])],
     [('Unterzeile', '', [('Unterzeile', '', 'Wir bauen deine Website und bringen dir qualifizierte Kunden und Mitarbeiter aus deinem Umkreis.', ''),
                          ('Unterzeile', '', 'Wer wir sind, wie wir arbeiten und warum wir das Handwerk so gut kennen.', '')])],
     [('SHK Leistungskarten', '', [('Titel', '', 'Gute Monteure. Lukrative Aufträge. Starke Website.', '')])],
