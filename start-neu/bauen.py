@@ -854,14 +854,14 @@ ERG_TEXTE = [
     ('Alles in zwei Monaten, der erste Auftrag kam nach 18 Tagen. Inzwischen warten Kunden fast drei Wochen auf einen Termin.',
      'Erster Auftrag über 12.000 € nach 18 Tagen. Kunden warten fast drei Wochen auf Termine.'),
     ('Sechs Angebote sind schon raus. Dieses Jahr ist voll, die nächsten Bäder plant Senftleben schon fürs neue Jahr.',
-     'Qualifizierte Anfragen aus dem 30-km-Umkreis, dieses Jahr ist schon voll.'),
+     'Qualifizierte Anfragen aus dem 30-km-Umkreis, mehrere Aufträge abgeschlossen.'),
     ('Gesucht war ein Anlagenmechaniker. Aufkleber auf dem Wagen und die Stelle auf der eigenen Seite hatten vorher kaum etwas gebracht.',
      'Gesucht war ein Anlagenmechaniker. Aufkleber und Stellenseite hatten vorher nichts gebracht.'),
 ]
 
 
 # Schalter Sussmann-Kundenfilm. Noah, 26.11.2026: „nimm nochmal ganz kurz das video von patrick … runter, solang ich dir sage“ — True = wieder drin.
-SUSSMANN_FILM = False
+SUSSMANN_FILM = True
 SUS_FILM_KERN = '<video playsinline preload="none" data-hand data-poster="/start-neu/bilder/sussmann-wagen-duo.webp" src="/static/assets/vid/sussmann-testimonial.mp4" style="object-position:50% 30%"></video><button class="play" type="button" aria-label="Video abspielen: Erich Sussmann GmbH · Kirchheim"><span><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></span><small>2:57 · Patrick Wähnl</small></button>'
 
 
@@ -1570,7 +1570,7 @@ NEU_SEK = ('<section class="sek senft-sek" id="ergebnisse"><div class="wrap"><di
                     "Erster Auftrag über 12.000 € nach 18 Tagen. Kunden warten fast drei Wochen auf Termine.", pos="50% 30%", marke="sussmann",
                     figur=('<figure class="senft-bild senft-film erg reveal"><div class="erg-film">' + SUS_FILM_KERN + '</div></figure>') if SUSSMANN_FILM else None)
            + _folge(2, "Senftleben Haustechnik in Ehingen", "Daraus 15 Termine vor Ort.", "", "", "45", "Bad-Anfragen",
-                    "Qualifizierte Anfragen aus dem 30-km-Umkreis, dieses Jahr ist schon voll.", marke="senftleben", figur=_SENFT_FILM)
+                    "Qualifizierte Anfragen aus dem 30-km-Umkreis, mehrere Aufträge abgeschlossen.", marke="senftleben", figur=_SENFT_FILM)
            + _folge(3, "Stimpfle Sanitär &amp; Heizung in Stadtbergen", "3 Termine vor Ort in den ersten 3 Tagen.", "/start-neu/bilder/stimpfle-werkstatt.webp",
                     "Das Team von Stimpfle Sanitär und Heizung in der Werkstatt", "7", "Bad-Anfragen",
                     "Die Anzeigen laufen seit dem 29. Oktober im Umkreis von Stadtbergen.", pos="50% 30%", marke="stimpfle")
