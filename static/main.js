@@ -628,7 +628,7 @@ $$('form.sf-form').forEach(f => {
   });
 })();
 
-/* ---- WhatsApp (Runde 13 + 15): Marke unten rechts nach 55 s; ein Klick öffnet ein kleines Chatfenster mit Textzeile
+/* ---- WhatsApp (Runde 13 + 15): Marke unten rechts sofort und dauerhaft (seit 12.12.2026); ein Klick öffnet ein kleines Chatfenster mit Textzeile
    und Senden-Knopf wie in WhatsApp — erst Senden öffnet WhatsApp mit dem Text. 🔴 Noah, 28.09.2026: „nicht direkt auf
    WhatsApp komplett weiterleiten, sondern da soll direkt auch unten so ein kleiner Chat … eine Textzeile … so dass es
    richtig clean ist." Ohne JavaScript bleibt der Link ein normaler WhatsApp-Link. ---- */
@@ -649,11 +649,11 @@ $$('form.sf-form').forEach(f => {
     const z = document.createElement('small'); z.textContent = 'Wird in WhatsApp geöffnet ✓✓'; b.appendChild(z); verlauf.appendChild(b); verlauf.scrollTop = verlauf.scrollHeight;
     window.open('https://wa.me/' + NR + '?text=' + encodeURIComponent(text), '_blank', 'noopener'); feld.value = '';
   });
-  if (zu) { wa.remove(); return; }
   const cookieImWeg = () => { const c = document.querySelector('.cookie-hinweis.da'); return c && !c.hidden; };
-  const zeigen = () => { if (cookieImWeg() || chat.classList.contains('da')) { setTimeout(zeigen, 4000); return; } wa.classList.add('da'); setTimeout(() => wa.classList.add('klein'), 5000); };
-  (window.hmNach || ((s, f) => setTimeout(f, s * 1000)))(55, zeigen);
-  wa.querySelector('.wa-zu').addEventListener('click', () => { wa.classList.remove('da'); try { sessionStorage.setItem('hm-wa', '1'); } catch (e) {} setTimeout(() => wa.remove(), 400); });
+  /* Noah, 11./12.12.2026: „generell rechts unten“ — das Symbol steht sofort und dauerhaft da, nicht erst nach 55 s; × klappt nur den Text ein */
+  const zeigen = () => { if (cookieImWeg() || chat.classList.contains('da')) { setTimeout(zeigen, 2000); return; } if (zu) wa.classList.add('klein'); wa.classList.add('da'); setTimeout(() => wa.classList.add('klein'), 5000); };
+  setTimeout(zeigen, 600);
+  wa.querySelector('.wa-zu').addEventListener('click', () => { wa.classList.add('klein'); try { sessionStorage.setItem('hm-wa', '1'); } catch (e) {} });
 })();
 
 /* ---- Websites: Aufbau einer Seite (Runde 16) — ein Leuchtfeld fährt von Stelle zu Stelle, die Liste läuft mit.

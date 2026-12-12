@@ -3523,7 +3523,7 @@ p.ki-hinweis .ki-i,.ki-hinweis span.ki-i{font-size:13px}
 .wa-marke{padding:4px}
 .wa-marke .wa-ic{width:40px;height:40px}.wa-marke .wa-ic svg{width:22px;height:22px}
 .wa-marke a{min-height:40px;gap:10px;padding:0 8px 0 0}
-.wa-marke a>span:not(.wa-ic){display:block;max-width:200px;overflow:hidden;white-space:nowrap;transition:max-width .45s var(--ease),opacity .3s var(--ease)}
+.wa-marke a>span:not(.wa-ic){display:block;max-width:240px;overflow:hidden;white-space:nowrap;transition:max-width .45s var(--ease),opacity .3s var(--ease)}
 .wa-marke small{display:none}
 .wa-marke.klein{gap:0}
 .wa-marke.klein a{gap:0;padding:0}
