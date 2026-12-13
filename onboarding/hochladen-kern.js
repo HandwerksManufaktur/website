@@ -472,7 +472,15 @@
           var k = {}; for (var x in m) if (x !== 'datei' && x.charAt(0) !== '_') k[x] = m[x];
           for (var z in neu) k[z] = neu[z];
           // Erst wenn kleine Datei + passende Angaben zusammen gesichert sind, gilt die kleine. Sonst bleibt das Original.
-          tx2(self.db, function (ms, bs) { bs.put(b, m.id); ms.put(k); }).then(nimm, function () { m.klein = 1; ok(); });
+          tx2(self.db, function (ms, bs) { bs.put(b, m.id); ms.put(k); }).then(nimm, function () {
+            // Safari-Fallback: kleine Datei als Bytes-Stücke + Angaben in EINEM Zug, sonst bleibt das Original.
+            var n = Math.max(1, Math.ceil(b.size / TEIL)), teile = [];
+            for (var i = 0; i < n; i++) teile.push(bytesVon(b.slice(i * TEIL, Math.min(b.size, (i + 1) * TEIL))));
+            Promise.all(teile).then(function (bufs) {
+              k.teile = n;
+              return tx2(self.db, function (ms, bs) { bs.delete(m.id); bs.delete(teilBereich(m.id)); bufs.forEach(function (x, j) { bs.put(x, teilKey(m.id, j)); }); ms.put(k); });
+            }).then(function () { neu.teile = n; nimm(); }, function () { m.klein = 1; ok(); });
+          });
         }
         var uhr = setTimeout(function () { ende(null); }, 25000);
         img.onerror = function () { ende(null); };
