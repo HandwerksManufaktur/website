@@ -7,7 +7,12 @@
  * Was der Kern dagegen tut:
  *  - Jede ausgewählte Datei liegt sofort im Gerätespeicher (IndexedDB). Neu laden, Tab weg, Akku leer: die Auswahl
  *    bleibt, niemand sucht Fotos zweimal heraus. Fertig hochgeladene Dateien werden aus dem Speicher gelöscht.
- *  - Hochladen direkt an Google (Resumable Upload) in 4-MB-Stücken, 3 Dateien gleichzeitig, mit echtem Fortschritt.
+ *  - Hochladen direkt an Google (Resumable Upload), 3 Dateien gleichzeitig, mit echtem Fortschritt. Die Stückgröße
+ *    passt sich dem gemessenen Netz an (4 MB Start, dann so groß, dass ein Stück ~8 s dauert, 1–32 MB) — weniger Pausen je Datei.
+ *  - Fotos über 1,5 MB werden vor dem Hochladen auf 3200 px lange Kante verkleinert (JPEG, Qualität 0,88): für jede
+ *    Website mehr als genug, am Handy 2–4× schneller. Logos und PNG bleiben unverändert. (14.12.2026)
+ *  - Zwischenablage (Formulare, 14.12.2026): Fotos laden schon hoch, während der Kunde das Formular noch ausfüllt, in
+ *    eine Zwischenablage je Abgabe. Beim Absenden verschiebt der Worker sie in ihre Ordner. Absenden = fast sofort fertig.
  *  - Jedes Stück hat ein Zeitlimit und wird bei Abbruch automatisch wiederholt. Nach einer Unterbrechung fragt der Kern
  *    den echten Stand bei Google ab und macht an genau der Stelle weiter; fertige Dateien gehen nie doppelt hoch.
  *  - Während des Hochladens bleibt der Bildschirm an (Wake Lock). Kommt der Tab aus dem Standby zurück, laufen hängende
@@ -19,8 +24,11 @@
 (function (w) {
   'use strict';
   if (w.HWMHoch) return;
-  var STUECK = 4 * 1024 * 1024;      // Vielfaches von 256 KiB (Vorgabe Google)
-  var ZEITLIMIT = 120000;            // ein Stück darf höchstens 2 Min dauern, sonst neu
+  var MB = 1024 * 1024;               // Stückgrößen sind Vielfache von 256 KiB (Vorgabe Google)
+  var STUECK_START = 4 * MB, STUECK_MAX = 32 * MB, STUECK_MIN = 1 * MB, STUECK_UMWEG = 4 * MB;
+  var STILL = 45000;                 // 45 s ohne jeden Fortschritt = Anfrage hängt (Standby, Funkloch): abbrechen, Stand holen
+  var ZEITLIMIT = 30000;             // Start-/Stand-Anfragen
+  var MAXKANTE = 3200, QUALI = 0.88; // Fotos verkleinern
   var MAX_VERSUCHE = 60;             // ~25 Min Wiederholen, dann „bitte nochmal tippen“
 
   // ── IndexedDB (zwei Speicher: meta = klein, oft geschrieben · blob = Datei, einmal geschrieben) ──
@@ -60,6 +68,8 @@
       t.onabort = function () { nein(t.error || new Error('abgebrochen')); };
     });
   }
+  var DEKODIER = Promise.resolve();
+  function nacheinander(fn) { var p = DEKODIER.then(fn); DEKODIER = p.catch(function () {}); return p; }
   function zufall() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function schluessel(f, gruppe) { return gruppe + '|' + f.name + '|' + f.size + '|' + (f.lastModified || 0); }
 
@@ -72,6 +82,7 @@
     this.laeuft = false;
     this.aktiv = {};          // id → { xhr }
     this.rate = 0;            // Bytes/s (gleitend)
+    this._stueck = STUECK_START;
     this._wl = null;
     this._wecker = [];
     var self = this;
@@ -108,8 +119,9 @@
       metas = metas.map(function (d) {
         var e = frueh[d.k];
         if (!e || uebernommen.indexOf(e) > -1) return d;
-        if (e.status === 'laeuft' || e.url) { self._loesche(d.id); uebernommen.push(e); return null; }   // läuft schon: bleibt
-        var dat = e.datei || d.datei;
+        if (e.status === 'laeuft' || e.url || !d.datei) { self._loesche(d.id); return null; }   // läuft schon / nichts gesichert: das frühe Objekt bleibt
+        // Gesicherte Metadaten (evtl. verkleinert, mit Sitzung) passen nur zu IHREM gesicherten Blob, nie zum neu gewählten Original.
+        var dat = d.datei;
         for (var x in d) if (x !== 'datei') e[x] = d[x];
         e.datei = dat;
         if (e.status === 'verloren' || e.status === 'laeuft') e.status = 'wartet';
@@ -123,6 +135,8 @@
       metas = metas.filter(function (m) { return !(m.status === 'verloren' && daK[m.k]) || (self._loesche(m.id), false); });
       // Dateien, die beim Abbruch noch nicht im Gerätespeicher lagen: Namen merken, damit die Seite gezielt nachfragt.
       self.verloren = metas.filter(function (m) { return m.status === 'verloren'; }).map(function (m) { return { name: m.name, gruppe: m.gruppe }; });
+      if (self.o.vorab && self.eintraege.some(function (m) { return m.status === 'wartet' && (!m.ziel || m.zwischen); })) setTimeout(function () { self.vorab(); }, 0);
+      if (self.eintraege.some(function (m) { return self._mussVerschieben(m); })) setTimeout(function () { self._verschiebeAlle(); }, 0);
       return self.eintraege;
     }).catch(function () { self.db = null; return self.eintraege; });
     return this._bereit;
@@ -175,6 +189,7 @@
       }, function () { drin.forEach(function (m) { m._nurSpeicher = true; }); self.speicherFehler = true; self._melde(); });
     });
     this._melde();
+    if (neu.length && this.o.vorab) setTimeout(function () { self.vorab(); }, 0);
     return neu;
   };
 
@@ -201,8 +216,8 @@
   Hoch.prototype.stand = function () {
     var g = 0, f = 0, n = 0, nf = 0, fe = 0;
     this.eintraege.forEach(function (m) {
-      if (m.status === 'fehler') { fe++; return; }
       n++; g += m.size;
+      if (m.status === 'fehler') { fe++; f += Math.min(m.size, m.pos || 0); return; }
       if (m.status === 'fertig') { nf++; f += m.size; } else f += Math.min(m.size, (m.pos || 0) + (m._live || 0));
     });
     var rest = this.rate > 1000 ? Math.round((g - f) / this.rate) : null;
@@ -253,20 +268,27 @@
     return new Promise(function (ok, nein) {
       var x = new XMLHttpRequest();
       self.aktiv[m.id] = { xhr: x, seit: Date.now() };
-      var t0 = Date.now(), b0 = 0;
+      var t0 = Date.now(), b0 = 0, beginn = Date.now(), letzte = Date.now();
+      // Kein Gesamtlimit (ein 32-MB-Stück darf im schwachen Netz dauern), aber 45 s ohne einen einzigen Fortschritt = hängt.
+      var wache = setInterval(function () { if (Date.now() - letzte > STILL) { clearInterval(wache); try { x.abort(); } catch (e) {} } }, 5000);
+      function zu() { clearInterval(wache); delete self.aktiv[m.id]; m._live = 0; }
       x.open('PUT', url, true);
-      x.timeout = ZEITLIMIT;
+      x.timeout = 15 * 60000;
       x.setRequestHeader('Content-Range', 'bytes ' + start + '-' + (ende - 1) + '/' + m.size);
       x.upload.onprogress = function (e) {
-        m._live = e.loaded; self.aktiv[m.id].seit = Date.now();
+        m._live = e.loaded; letzte = Date.now(); if (self.aktiv[m.id]) self.aktiv[m.id].seit = letzte;
         var dt = (Date.now() - t0) / 1000;
         if (dt > 0.5) { var r = (e.loaded - b0) / dt; self.rate = self.rate ? self.rate * 0.8 + r * 0.2 : r; t0 = Date.now(); b0 = e.loaded; }
         self._melde();
       };
-      x.onload = function () { delete self.aktiv[m.id]; m._live = 0; ok({ status: x.status, range: x.getResponseHeader('Range') }); };
-      x.onerror = function () { delete self.aktiv[m.id]; m._live = 0; nein({ weich: true, grund: 'netz' }); };
-      x.ontimeout = function () { delete self.aktiv[m.id]; m._live = 0; nein({ weich: true, grund: 'zeit' }); };
-      x.onabort = function () { delete self.aktiv[m.id]; m._live = 0; nein({ weich: true, grund: 'abbruch' }); };
+      x.onload = function () {
+        zu(); var id = null;
+        if (x.status === 200 || x.status === 201) { try { id = JSON.parse(x.responseText).id || null; } catch (e) {} }
+        ok({ status: x.status, range: x.getResponseHeader('Range'), id: id, dauer: Date.now() - beginn });
+      };
+      x.onerror = function () { zu(); nein({ weich: true, grund: 'netz' }); };
+      x.ontimeout = function () { zu(); nein({ weich: true, grund: 'zeit' }); };
+      x.onabort = function () { zu(); nein({ weich: true, grund: Date.now() - letzte > STILL - 6000 ? 'zeit' : 'abbruch' }); };
       x.send(m.datei.slice(start, ende));
     });
   }
@@ -288,9 +310,12 @@
       try {
         if (!m.url) {
           m.pos = 0;
+          await this._verkleinere(m);
+          if (m._weg) return;
+          var zielBeiStart = m.ziel;
           var neuUrl = await mitZeit(Promise.resolve().then(function () { return o.start(m); }), 30000);
           if (m._weg) return;
-          m.url = neuUrl;
+          m.url = neuUrl; m.sitzZiel = zielBeiStart;
           if (!m.url) throw { weich: true, grund: 'keine Sitzung' };
           await this._speichereMeta(m);
         } else if (unsicher && o.stand) {
@@ -307,7 +332,12 @@
             if (!st2 || st2.weg || st2.fertig || st2.pos !== st.pos) { st = st2 || st; if (!st2 || st2.weg || st2.fertig) break; continue; }
             break;
           }
-          if (st && st.fertig) { m.pos = m.size; break; }
+          if (!st || (typeof st.pos !== 'number' && !st.fertig && !st.weg)) {
+            // Stand unbekannt: erst nochmal fragen (bis 3×), dann vorsichtig ab dem lokal bestätigten Stand weiter.
+            m._standLeer = (m._standLeer || 0) + 1;
+            if (m._standLeer <= 3) throw { weich: true, grund: 'stand' };
+          } else m._standLeer = 0;
+          if (st && st.fertig) { m.pos = m.size; if (st.id) m.driveId = st.id; break; }
           if (st && st.weg) { m.url = null; unsicher = false; continue; }
           if (st && typeof st.pos === 'number') {
             if (st.pos >= m.size) throw { weich: true, grund: 'unklar' };   // nur ein bestätigter Abschluss zählt
@@ -316,10 +346,24 @@
         }
         unsicher = false;
         while (m.pos < m.size) {
-          var ende = Math.min(m.pos + STUECK, m.size);
-          var r = (self._proxy && o.proxy) ? await mitZeit(o.proxy(m, m.pos, ende)) : await sende(self, m, m.url, m.pos, ende);
+          var umweg = !!(self._proxy && o.proxy), gr = umweg ? STUECK_UMWEG : self._stueck;
+          var ende = Math.min(m.pos + gr, m.size);
+          var r = umweg ? await mitZeit(o.proxy(m, m.pos, ende), 180000) : await sende(self, m, m.url, m.pos, ende);
           if (m._weg) return;
-          if (!self._proxy) self._direktOk = true;
+          if (umweg) {
+            // Umweg ist langsamer: alle 20 Stücke einmal den Direktweg probieren (Netzwechsel, anfangs nur Funkloch).
+            self._umwegN = (self._umwegN || 0) + 1;
+            if (self._umwegN % 20 === 0) { self._proxy = false; m._cors = 0; }
+          } else {
+            self._direktOk = true;
+            // Stückgröße ans Netz anpassen: schnell durch → größer (weniger Pausen), zäh → kleiner (weniger Verlust bei Abbruch).
+            if (r.dauer > 300 && ende - m.pos === gr) {
+              var ziel = (gr / r.dauer) * 8000, viertel = 256 * 1024;   // so groß, dass ein Stück ~8 s dauert
+              ziel = Math.max(STUECK_MIN, Math.min(STUECK_MAX, Math.floor(ziel / viertel) * viertel, gr * 2));
+              self._stueck = ziel;
+            }
+          }
+          if (r.id) m.driveId = r.id;
           if (r.status === 308) {
             var neuPos = r.range ? parseInt(r.range.split('-')[1], 10) + 1 : ende;
             if (isNaN(neuPos)) neuPos = ende;
@@ -333,10 +377,15 @@
             m.url = null; throw { weich: true, grund: 'Sitzung abgelaufen' };
           } else if (r.status === 0 || r.status === 429 || r.status >= 500) {
             throw { weich: true, grund: 'Server ' + r.status };
+          } else if (r.status === 400 || r.status === 416) {
+            // Stand bei Google weicht vom lokalen ab (Stück nur teilweise übernommen): Stand abfragen, an richtiger Stelle weiter.
+            m._kaputt = (m._kaputt || 0) + 1;
+            if (m._kaputt > 4) throw { hart: true, grund: 'Google ' + r.status };
+            unsicher = true; throw { weich: true, grund: 'versatz' };
           } else {
             throw { hart: true, grund: 'Google ' + r.status };
           }
-          versuche = 0; self._netzweg = false;
+          versuche = 0; self._netzweg = false; m._kaputt = 0;
           this._speichereMeta(m); this._melde();
         }
         break;
@@ -348,7 +397,8 @@
           m._cors = (m._cors || 0) + 1;
           if (m._cors >= 2) { self._proxy = true; versuche = 0; continue; }
         }
-        versuche++; unsicher = !!m.url; self._netzweg = true; this._melde();
+        if (e && (e.grund === 'zeit' || e.grund === 'netz')) self._stueck = Math.max(STUECK_MIN, Math.floor(self._stueck / 2 / (256 * 1024)) * 256 * 1024);
+        versuche++; unsicher = !!m.url; self._netzweg = versuche >= 2 || w.navigator.onLine === false; this._melde();
         if (versuche > MAX_VERSUCHE) { m.status = 'fehler'; m.fehler = (e && e.grund) || 'Netz'; this._speichereMeta(m); this._melde(); return; }
         await this._warte(Math.min(20000, 800 * Math.pow(2, Math.min(versuche, 5))));
         if (m._weg) return;
@@ -363,6 +413,118 @@
     }
     this._melde();
     if (o.onFertig) { try { o.onFertig(m); } catch (e) {} }
+    if (this._mussVerschieben(m)) this._verschiebeAlle();
+  };
+
+  // ── Fotos verkleinern (vor dem Start der Sitzung, damit Größe und Typ feststehen) ──
+  Hoch.prototype._verkleinere = function (m) {
+    var self = this;
+    if (this.o.verkleinern === false || m.klein || !m.datei) return Promise.resolve();
+    var typ = String(m.mime || '').toLowerCase(), n = String(m.name || '').toLowerCase();
+    var foto = /image\/(jpeg|jpg|pjpeg|heic|heif)/.test(typ) || /\.(jpe?g|heic|heif)$/.test(n);
+    if (!foto || m.size < 1.5 * MB || /logo/i.test(m.gruppe || '') || !w.HTMLCanvasElement || !w.URL || !w.URL.createObjectURL) {
+      m.klein = 1; return Promise.resolve();
+    }
+    // Eins nach dem anderen: ein 48-MP-Foto braucht beim Entpacken viel Arbeitsspeicher, zwei zugleich können den Tab abschießen.
+    var p = nacheinander(function () {
+      return new Promise(function (ok) {
+        var url = w.URL.createObjectURL(m.datei), img = new Image(), fertig = false;
+        function ende(b) {
+          if (fertig) return; fertig = true; clearTimeout(uhr);
+          try { w.URL.revokeObjectURL(url); } catch (e) {}
+          m.klein = 1;
+          if (!b || m._weg || b.size > m.size * 0.8) return ok();
+          var neu = { size: b.size, mime: 'image/jpeg', orig: m.size, name: String(m.name || 'foto').replace(/\.(jpe?g|heic|heif)$/i, '') + '.jpg' };
+          function nimm() { m.datei = b; for (var y in neu) m[y] = neu[y]; ok(); }
+          if (!self.db || m._nurSpeicher) return nimm();
+          var k = {}; for (var x in m) if (x !== 'datei' && x.charAt(0) !== '_') k[x] = m[x];
+          for (var z in neu) k[z] = neu[z];
+          // Erst wenn kleine Datei + passende Angaben zusammen gesichert sind, gilt die kleine. Sonst bleibt das Original.
+          tx2(self.db, function (ms, bs) { bs.put(b, m.id); ms.put(k); }).then(nimm, function () { m.klein = 1; ok(); });
+        }
+        var uhr = setTimeout(function () { ende(null); }, 25000);
+        img.onerror = function () { ende(null); };
+        img.onload = function () {
+          try {
+            var W = img.naturalWidth, H = img.naturalHeight;
+            if (!W || !H || W * H > 60e6) return ende(null);
+            var f = MAXKANTE / Math.max(W, H);
+            if (f >= 1) return ende(null);
+            var c = document.createElement('canvas'); c.width = Math.round(W * f); c.height = Math.round(H * f);
+            var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(function (b) { c.width = c.height = 0; ende(b); }, 'image/jpeg', QUALI);
+          } catch (e) { ende(null); }
+        };
+        img.src = url;
+      });
+    });
+    return p;
+  };
+
+  // ── Zwischenablage: hochladen, bevor das Ziel feststeht; beim Absenden an den richtigen Ort verschieben ──
+  Hoch.prototype._mussVerschieben = function (m) {
+    return m.status === 'fertig' && m.endziel && m.sitzZiel && m.sitzZiel !== m.endziel && !m.verschoben;
+  };
+  // Formular ruft das nach jeder Auswahl: Dateien ohne Ziel gehen in die Zwischenablage und laden sofort hoch.
+  Hoch.prototype.vorab = function () {
+    var self = this, v = this.o.vorab;
+    if (!v || this._keinVorab) return Promise.resolve(false);
+    if (this._keinVorabBis && Date.now() < this._keinVorabBis) return Promise.resolve(false);
+    if (!this._eingang) {
+      // Nie eine abgelehnte Zusage liegen lassen (Safari/Chrome melden das als Seitenfehler): ohne Ablage = null.
+      this._eingang = Promise.resolve().then(function () { return v.eingang(); }).catch(function () { return null; }).then(function (id) {
+        if (!id) { self._eingang = null; self._keinVorabBis = Date.now() + 60000; }
+        return id || null;
+      });
+    }
+    return this._eingang.then(function (id) {
+      if (!id) return false;
+      var neu = self.eintraege.filter(function (m) { return m.status === 'wartet' && !m.ziel; });
+      return Promise.all(neu.map(function (m) { return self.setze(m, { ziel: id, zwischen: 1 }); })).then(function () {
+        if (self.eintraege.some(function (m) { return m.ziel && (m.status === 'wartet' || m.status === 'fehler'); })) self.los(function (m) { return !!m.ziel; });
+        return true;
+      });
+    }).catch(function () { return false; });
+  };
+  // Beim Absenden: jede Datei bekommt ihr echtes Ziel. Noch nicht gestartete laden direkt dorthin, schon (halb) in der
+  // Zwischenablage liegende werden nach dem Hochladen verschoben. fn(m) → { ziel, name }
+  Hoch.prototype.endziele = function (fn) {
+    var self = this;
+    return Promise.all(this.eintraege.map(function (m) {
+      if (m.status === 'fertig' && !m.zwischen) return;
+      if (m.verschoben || m.endziel) return;           // Ziel vom ersten Absenden gilt (Umbenennen + Neuladen ändert es nicht)
+      var z = fn(m); if (!z || !z.ziel) return;
+      var f = { endziel: z.ziel, zielName: z.name || m.zielName };
+      if (!m.url) f.ziel = z.ziel;
+      return self.setze(m, f);
+    })).then(function () { if (self.eintraege.some(function (m) { return self._mussVerschieben(m); })) return self._verschiebeAlle(); });
+  };
+  Hoch.prototype._verschiebeAlle = function () {
+    var self = this, o = this.o;
+    if (!o.verschieben) return Promise.resolve();
+    if (this._verschiebt) { this._nochmalVerschieben = true; return this._verschiebt; }
+    var runde = 0;
+    function eins() {
+      var liste = self.eintraege.filter(function (m) { return self._mussVerschieben(m); });
+      if (!liste.length) return Promise.resolve();
+      runde++;
+      return Promise.resolve().then(function () {
+        return o.verschieben(liste.map(function (m) { return { k: m.id, id: m.driveId || null, name: m.name, size: m.size, von: m.sitzZiel, nach: m.endziel }; }));
+      }).then(function (erg) {
+        var gut = {}; ((erg && erg.ok) || []).forEach(function (x) { gut[x.k] = x.id || 1; });
+        return Promise.all(liste.filter(function (m) { return gut[m.id]; }).map(function (m) {
+          return self.setze(m, { verschoben: 1, driveId: m.driveId || (gut[m.id] !== 1 ? gut[m.id] : null) });
+        }));
+      }, function () {}).then(function () {
+        var rest = self.eintraege.filter(function (m) { return self._mussVerschieben(m); });
+        if (!rest.length && !self._nochmalVerschieben) return;
+        self._nochmalVerschieben = false;
+        if (runde >= 6) return;
+        return self._warte(Math.min(15000, 1500 * runde)).then(eins);
+      });
+    }
+    this._verschiebt = eins().then(function () { self._verschiebt = null; self._melde(); }, function () { self._verschiebt = null; });
+    return this._verschiebt;
   };
 
   // Stand aus dem Gerätespeicher nachziehen (ein zweiter Tab kann inzwischen Dateien fertig hochgeladen haben).
@@ -375,8 +537,14 @@
         if (m.status === 'fertig' || m.status === 'laeuft') return;
         var d = je[m.id];
         if (d && d.status === 'fertig') { m.status = 'fertig'; m.pos = m.size; delete m.datei; return; }
-        if (d && d.url && !m.url) { m.url = d.url; m.pos = d.pos || 0; }
+        if (d && d.url && !m.url) {
+          ['url', 'pos', 'size', 'name', 'mime', 'klein', 'orig', 'sitzZiel', 'ziel', 'endziel', 'zwischen', 'driveId'].forEach(function (f) { if (f in d) m[f] = d[f]; });
+          if (d.klein && d.orig) m._blobHolen = true;        // der andere Tab hat verkleinert: dessen Datei nehmen
+        }
       });
+      return Promise.all(self.eintraege.filter(function (m) { return m._blobHolen; }).map(function (m) {
+        return tx(self.db, 'blob', 'readonly', function (s) { return s.get(m.id); }).then(function (b) { if (b) m.datei = b; m._blobHolen = false; });
+      }));
     }).catch(function () {});
   };
 
@@ -389,7 +557,7 @@
     // Dateien, die nach einem Fehler erneut gestartet werden, bekommen eine neue Chance.
     this.eintraege.forEach(function (m) { if (m.status === 'fehler' && (!filter || filter(m))) { m.status = 'wartet'; m.fehler = null; } });
     function arbeit() {
-      return self._auffrischen().then(function () {
+      return self.bereit().then(function () { return self._auffrischen(); }).then(function () {
         return new Promise(function (ok) {
           var slots = 0, zu = false;
           function naechste() {
@@ -423,7 +591,11 @@
     var p = (sperre ? w.navigator.locks.request('hwm-hoch:' + (this.o.db || 'hwm-hoch'), arbeit) : arbeit())
       .catch(function () { return arbeit(); })
       .then(function (erg) {
+        return (self._verschiebt || Promise.resolve()).then(function () { return erg; });
+      })
+      .then(function (erg) {
         self.laeuft = false; self._lauf = null; self._entsperre(); self._melde();
+        erg.nichtVerschoben = self.eintraege.filter(function (m) { return self._mussVerschieben(m); });
         return erg;
       });
     this._lauf = p;
@@ -460,10 +632,31 @@
   Hoch.zeile = function (st) {
     if (!st.dateien) return '';
     if (st.fertig >= st.dateien) return 'Alle ' + st.dateien + ' Dateien sind angekommen.';
+    if (st.fehler && !st.laeuft) return st.fertig + ' von ' + st.dateien + ' Dateien angekommen · ' + st.fehler + ' hängen noch';
     var t = st.fertig + ' von ' + st.dateien + ' Dateien · ' + Hoch.mb(st.fertigBytes) + ' von ' + Hoch.mb(st.bytes);
     if (st.wartetAufNetz) return t + ' · Verbindung kurz weg, es geht von selbst weiter';
     var r = Hoch.rest(st.restSek); return r ? t + ' · ' + r : t;
   };
-  Hoch.version = '2026-12-13';
+  // Kleine Leiste unten, solange vor dem Absenden schon hochgeladen wird: man sieht, dass es läuft, und muss nichts tun.
+  Hoch.pille = function (hoch, st, aus) {
+    var el = document.getElementById('hwmHochPille');
+    var zw = hoch.eintraege.filter(function (m) { return m.zwischen; }).length;
+    if (aus || !zw || !st.dateien) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'hwmHochPille'; el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:350;max-width:calc(100% - 24px);'
+        + 'background:#fff;color:#1a1a1a;border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 24px rgba(0,0,0,.14);border-radius:999px;padding:8px 14px 8px 12px;'
+        + 'font:500 13px/1.3 system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none';
+      el.innerHTML = '<span style="flex:none;width:44px;height:6px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden"><i style="display:block;height:100%;width:0;background:#1f8a4c;border-radius:3px;transition:width .4s"></i></span><span></span>';
+      document.body.appendChild(el);
+    }
+    el.style.display = 'flex';
+    el.firstChild.firstChild.style.width = st.prozent + '%';
+    el.lastChild.textContent = st.fertig >= st.dateien ? '✓ Alle ' + st.dateien + ' Dateien sind schon hochgeladen'
+      : (st.wartetAufNetz ? 'Verbindung kurz weg · geht von selbst weiter' : 'Fotos laden schon hoch · ' + st.fertig + ' von ' + st.dateien + ' · ' + st.prozent + ' %');
+  };
+  // Vorschaubilder auch nacheinander entpacken: 100 Handyfotos zugleich können Safari den Tab abschießen (= „rausgeflogen“).
+  Hoch.nacheinander = nacheinander;
+  Hoch.version = '2026-12-14';
   w.HWMHoch = Hoch;
 })(window);

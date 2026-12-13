@@ -718,7 +718,24 @@ function setTeamChoice(c) {
 const fileStore = {};
 const OB_ORDNER_KEY = 'hwm_wd_ordner_v1';
 const OB_VORSCHAU = { logo: 'logoPreview', inhaberfoto: 'inhaberPreview', teamfotos: 'teamPreview', einwilligungen: 'einwPreview' };
-const OBH = new HWMHoch({ db: 'hwm-ob-webdesign', parallel: 3, start: obStart, stand: obStand, proxy: obUmweg, onAenderung: obFortschritt });
+// 14.12.2026: Fotos laden schon während des Ausfüllens hoch (Zwischenablage je Abgabe), beim Absenden verschiebt der
+// Worker sie in ihre Ordner. Absenden ist dann fast sofort fertig.
+const OBH = new HWMHoch({ db: 'hwm-ob-webdesign', parallel: 3, start: obStart, stand: obStand, proxy: obUmweg, onAenderung: obFortschritt,
+  vorab: { eingang: obEingang }, verschieben: obVerschieben });
+function obAbgabeId() {
+  let id = null; try { id = localStorage.getItem('hwm_wd_abgabe_v1'); if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem('hwm_wd_abgabe_v1', id); } } catch (e) {}
+  return id;
+}
+function obEingang() {
+  if (obOrdnerGespeichert()) return Promise.resolve(null);              // schon abgesendet: Ziele stehen fest
+  const id = obAbgabeId(); if (!id) return Promise.resolve(null);
+  return fetch(API_BASE + '/eingang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ abgabeId: id, serviceType: 'webdesign', firmaName: (document.getElementById('firmaName') || {}).value || '' }) })
+    .then(function(r) { return r.ok ? r.json() : {}; }).then(function(j) { return j.folderId || null; });
+}
+function obVerschieben(liste) {
+  return fetch(API_BASE + '/verschieben', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dateien: liste }) })
+    .then(function(r) { if (!r.ok) throw new Error('verschieben ' + r.status); return r.json(); });
+}
 function storeFiles(f, k) { if (!fileStore[k]) fileStore[k] = []; fileStore[k].push(...f); }
 function removeStoredFile(storeKey, fileObj) {
   const arr = fileStore[storeKey];
@@ -738,10 +755,18 @@ function obChip(previewId, storeKey, m) {
   const c = document.createElement('div');
   c.className = 'preview-chip';
   const s = m.size > 1048576 ? (m.size / 1048576).toFixed(1) + 'MB' : Math.round(m.size / 1024) + 'KB';
-  c.innerHTML = '<span></span><span style="color:var(--muted);font-size:13px">' + s + '</span><span class="chip-remove">×</span>';
+  c.innerHTML = '<span></span><span style="color:var(--muted);font-size:13px">' + s + '</span><span class="chip-stand" style="font-size:13px;color:var(--muted)"></span><span class="chip-remove">×</span>';
+  obChips[m.id] = c; obChipStand(m);
   c.firstChild.textContent = m.name.length > 22 ? m.name.slice(0,20) + '…' : m.name;
   c.querySelector('.chip-remove').addEventListener('click', function() { removeStoredFile(storeKey, m); c.remove(); });
   p.appendChild(c);
+}
+const obChips = {};
+function obChipStand(m) {
+  const c = obChips[m.id]; if (!c) return;
+  const el = c.querySelector('.chip-stand'); if (!el) return;
+  const t = m.status === 'fertig' ? '✓ oben' : m.status === 'laeuft' && m.ziel ? Math.min(99, Math.floor(((m.pos || 0) + (m._live || 0)) / (m.size || 1) * 100)) + ' %' : '';
+  if (el.textContent !== t) { el.textContent = t; el.style.color = m.status === 'fertig' ? '#1f8a4c' : 'var(--muted)'; }
 }
 function handleFiles(files, previewId, storeKey) {
   // Ordner-Einträge & leere Dateien rausfiltern (0-Byte-Uploads lassen Drive mit 400 scheitern); doppelte kommen nicht rein
@@ -768,7 +793,7 @@ function obWiederherstellen() {
   if (obGeladen) return obGeladen;
   obGeladen = OBH.bereit().then(function(alle) {
     alle.forEach(function(m) {
-      if (m.status === 'fertig') return;
+      if (m.status === 'fertig' && !m.zwischen) return;          // in der Zwischenablage oben, aber noch nicht abgesendet: zeigen
       let key = m.gruppe, pid = OB_VORSCHAU[key];
       if (/^leistung_/.test(key)) {
         const it = obLeistungFuer(m);
@@ -911,7 +936,7 @@ function obUmweg(m, start, ende) {
   fd.append('byteStart', start); fd.append('byteEnd', ende - 1); fd.append('totalSize', m.size);
   return fetch(API_BASE + '/upload-chunk', { method: 'POST', body: fd }).then(function(r) {
     if (!r.ok) return { status: 503 };
-    return r.json().then(function(j) { return { status: j.done ? 200 : 308 }; });
+    return r.json().then(function(j) { return { status: j.done ? 200 : 308, id: j.id || null }; });
   });
 }
 function obFortschritt(st) {
@@ -919,7 +944,9 @@ function obFortschritt(st) {
     const w = document.createElement('div'); w.id = 'obSpeicherWarn'; w.className = 'hinweis-box'; w.style.margin = '0 auto 16px'; w.textContent = HWMHoch.speicherHinweis;
     const z = document.getElementById('wizardWrap'); if (z) z.insertBefore(w, z.firstChild);
   }
+  OBH.alles().forEach(obChipStand);
   const box = document.getElementById('obFort');
+  HWMHoch.pille(OBH, st, !!(box && !box.hidden) || document.getElementById('uploadOverlay').classList.contains('visible'));
   if (!box || box.hidden) return;
   HWMHoch.liste(document.getElementById('obListe'), OBH, function(m) { return !!m.ziel; });
   document.getElementById('obBalken').style.width = st.prozent + '%';
@@ -1078,10 +1105,10 @@ function obZieleSetzen(info) {
     const n = el.querySelector('.leistung-name');
     ziel[el.dataset.uploadKey] = [f['leistung_' + i] || f.sonstiges, ((n && n.value) || '').trim() || 'Leistung'];
   });
-  return Promise.all(OBH.alles().filter(function(m) { return m.status !== 'fertig' && !m.ziel; }).map(function(m) {
+  return OBH.endziele(function(m) {
     const z = ziel[m.gruppe] || [f.sonstiges, (m.info && m.info.leistung) || 'Sonstiges'];
-    return OBH.setze(m, { ziel: z[0], zielName: m.zielName || z[1] });
-  }));
+    return { ziel: z[0], name: z[1] };
+  });
 }
 let obLaedt = false;
 async function obHochladen(info) {
@@ -1096,16 +1123,19 @@ async function obHochladen(info) {
   const erg = await OBH.los(function(m) { return !!m.ziel; });
   obLaedt = false;
   uploadErrors = erg.fehler.map(function(m) { return m.name; }).concat(OBH.verloren.map(function(x) { return x.name; }));
+  // Oben, aber nicht in ihren Ordner verschoben (sehr selten): liegen sicher in der Zwischenablage, Noah sieht es in der Mail.
+  const imEingang = (erg.nichtVerschoben || []).map(function(m) { return m.name + ' (Zwischenablage)'; });
   const je = {};
   erg.fertig.forEach(function(m) { const n = m.zielName || 'Sonstiges'; je[n] = (je[n] || 0) + 1; });
   if (erg.fertig.length || erg.fehler.length) {
     fetch(API_BASE + '/upload-fertig', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ firmaName: info.firmaName, je: je, fehler: uploadErrors, drive: info.driveLink }) }).catch(function() {});
+      body: JSON.stringify({ firmaName: info.firmaName, je: je, fehler: uploadErrors.concat(imEingang), drive: info.driveLink }) }).catch(function() {});
   }
-  if (erg.fehler.length) {
+  // Auch eine Datei, die oben ist, aber noch nicht in ihrem Ordner liegt, ist offene Arbeit: nichts aufräumen, Knopf zeigt „nochmal“.
+  if (erg.fehler.length || imEingang.length) {
     // Daten sind angekommen, nur einzelne Dateien nicht: Die bleiben im Gerätespeicher, ein Tipp schickt sie nochmal.
     fort.hidden = false; obFortschritt(OBH.stand());
-    document.getElementById('obZeile').textContent = erg.fehler.length + ' Datei(en) gingen noch nicht durch. Einfach nochmal senden, nichts neu auswählen.';
+    document.getElementById('obZeile').textContent = (erg.fehler.length + imEingang.length) + ' Datei(en) gingen noch nicht durch. Einfach nochmal senden, nichts neu auswählen.';
     document.getElementById('obNochmal').style.display = 'inline-block';
     return;
   }
@@ -1117,6 +1147,7 @@ function obErfolg(info) {
   clearDraft();
   OBH.leeren();
   try { localStorage.removeItem(OB_ORDNER_KEY); localStorage.removeItem('hwm_wd_abgabe_v1'); } catch (e) {}
+  HWMHoch.pille(OBH, OBH.stand(), true);
   document.getElementById('wizardWrap').style.display = 'none';
   document.querySelector('.wizard-nav').style.display = 'none';
   document.querySelector('.step-dots').style.display = 'none';
@@ -1169,7 +1200,7 @@ async function submitForm() {
       const s1 = addStep('Ordnerstruktur wird erstellt');
       setStepStatus(s1, 'active');
       // Feste Abgabe-ID: geht die Antwort unterwegs verloren und es wird nochmal gesendet, legt der Server nichts doppelt an.
-      let abgabeId = null; try { abgabeId = localStorage.getItem('hwm_wd_abgabe_v1'); if (!abgabeId) { abgabeId = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem('hwm_wd_abgabe_v1', abgabeId); } } catch (e) {}
+      const abgabeId = obAbgabeId();
       const r = await fetch(API_BASE + '/create-folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firmaName, leistungen, serviceType: 'webdesign', formData: collectFormData(), missing: collectMissing(leistungen), clientV: 7, abgabeId: abgabeId }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error);

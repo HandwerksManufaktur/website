@@ -46,7 +46,17 @@ function bufToB64u(buf) {
   return b64u(s);
 }
 
+// Zugang ~50 Min wiederverwenden (14.12.2026): sonst zahlt jede hochgeladene Datei beim Start erneut die Anmelde-Wartezeit.
+const ZUGANG_CACHE = {};
 async function getAccessToken(clientEmail, privateKeyPem) {
+  const c = ZUGANG_CACHE[clientEmail];
+  if (c && c.bis > Date.now()) return c.p;
+  const p = getAccessTokenNeu(clientEmail, privateKeyPem);
+  ZUGANG_CACHE[clientEmail] = { p, bis: Date.now() + 50 * 60000 };
+  p.catch(() => { delete ZUGANG_CACHE[clientEmail]; });
+  return p;
+}
+async function getAccessTokenNeu(clientEmail, privateKeyPem) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: 'RS256', typ: 'JWT' };
   const payload = {
@@ -353,7 +363,9 @@ async function handleUploadChunk(request, env) {
   });
 
   if (res.status === 200 || res.status === 201 || res.status === 308) {
-    return jsonResp({ ok: true, done: res.status !== 308 });
+    let id = null;
+    if (res.status !== 308) { try { id = (await res.json()).id || null; } catch (e) {} }
+    return jsonResp({ ok: true, done: res.status !== 308, id });
   }
   const txt = await res.text();
   throw new Error(`Chunk upload failed ${res.status}: ${txt}`);
@@ -365,10 +377,80 @@ async function handleUploadStand(request) {
   const { sessionUrl, totalSize } = await request.json();
   if (typeof sessionUrl !== 'string' || !/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(sessionUrl) || !/upload_id=/.test(sessionUrl)) return jsonResp({ error: 'ungültig' }, 400);
   const r = await fetch(sessionUrl, { method: 'PUT', headers: { 'Content-Range': 'bytes */' + (Number(totalSize) || '*'), 'Content-Length': '0' } });
-  if (r.status === 200 || r.status === 201) return jsonResp({ fertig: true });
+  if (r.status === 200 || r.status === 201) { let id = null; try { id = (await r.json()).id || null; } catch (e) {} return jsonResp({ fertig: true, id }); }
   if (r.status === 308) { const rg = r.headers.get('range'); return jsonResp({ pos: rg ? parseInt(rg.split('-')[1], 10) + 1 : 0 }); }
   if (r.status === 404 || r.status === 410) return jsonResp({ weg: true });
   return jsonResp({ error: 'Google ' + r.status }, 502);
+}
+
+// 14.12.2026 (Noah: „Vielleicht gibt's ja intern so einen Zwischenschritt … so schnell wie nur möglich“): Fotos laden
+// schon hoch, sobald sie ausgewählt sind, in eine Zwischenablage je Abgabe. Beim Absenden verschiebt der Worker sie in
+// ihre echten Ordner (Leistung, Logo …). Wer das Formular abbricht, verliert nichts: die Dateien liegen in der Ablage.
+const ZWISCHEN_NAME = '_Zwischenablage Onboarding (vor dem Absenden)';
+async function findeOderLege(token, name, parentId) {
+  const q = encodeURIComponent(`name = '${name.replace(/'/g, "\\'")}' and '${parentId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } });
+  const j = await r.json().catch(() => ({}));
+  if (j.files && j.files[0]) return j.files[0].id;
+  return mkdir(token, name, parentId);
+}
+async function handleEingang(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const abgabeId = typeof b.abgabeId === 'string' && /^[a-z0-9]{8,40}$/.test(b.abgabeId) ? b.abgabeId : null;
+  if (!abgabeId || !env.HOCHLADEN_LINKS) return jsonResp({ error: 'abgabeId' }, 400);
+  const schon = await env.HOCHLADEN_LINKS.get('eingang:' + abgabeId);
+  if (schon) return jsonResp({ folderId: schon });
+  const token = await getAccessToken(env.GOOGLE_CLIENT_EMAIL, env.GOOGLE_PRIVATE_KEY);
+  const wurzel = await findeOderLege(token, ZWISCHEN_NAME, FOLDER_IDS[b.serviceType] || FOLDER_IDS.webdesign);
+  const tag = new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  const firma = String(b.firmaName || '').replace(/[\\/\n\r]/g, ' ').trim().slice(0, 80);
+  const id = await mkdir(token, `${tag} ${firma || 'ohne Namen'} (${abgabeId.slice(-6)})`, wurzel);
+  const tage = 60 * 60 * 24 * 60;
+  await env.HOCHLADEN_LINKS.put('eingang:' + abgabeId, id, { expirationTtl: tage });
+  await env.HOCHLADEN_LINKS.put('eingangOrdner:' + id, abgabeId, { expirationTtl: tage });
+  return jsonResp({ folderId: id });
+}
+// Dateien aus der Zwischenablage in ihre Ordner. Nur aus echten Zwischenablagen (KV), sonst wäre das ein offener
+// Verschiebe-Dienst für die ganze Ablage.
+async function handleVerschieben(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const liste = Array.isArray(b.dateien) ? b.dateien.slice(0, 200) : [];
+  if (!liste.length || !env.HOCHLADEN_LINKS) return jsonResp({ error: 'dateien' }, 400);
+  const token = await getAccessToken(env.GOOGLE_CLIENT_EMAIL, env.GOOGLE_PRIVATE_KEY);
+  const H = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const erlaubt = {};
+  const ok = [], fehler = [];
+  // Acht zugleich: 60 Fotos sind so in wenigen Sekunden an ihrem Platz statt nacheinander.
+  const erlaubtFuer = (von) => (erlaubt[von] = erlaubt[von] || env.HOCHLADEN_LINKS.get('eingangOrdner:' + von).then((x) => !!x));
+  const eine = async (d) => {
+    try {
+      const von = String(d.von || ''), nach = String(d.nach || '');
+      if (!/^[A-Za-z0-9_-]{10,80}$/.test(von) || !/^[A-Za-z0-9_-]{10,80}$/.test(nach)) throw new Error('ordner');
+      if (!(await erlaubtFuer(von))) throw new Error('keine Zwischenablage');
+      let id = /^[A-Za-z0-9_-]{10,120}$/.test(String(d.id || '')) ? String(d.id) : null;
+      if (!id) {
+        // Alte Antwort ohne Drive-ID: über Name + Größe in der Zwischenablage finden (oder schon im Ziel?).
+        const name = String(d.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        for (const ort of [von, nach]) {
+          const q = encodeURIComponent(`name = '${name}' and '${ort}' in parents and trashed = false`);
+          const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,size,parents)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers: H });
+          const j = await r.json().catch(() => ({}));
+          const f = (j.files || []).find((x) => !d.size || Number(x.size) === Number(d.size));
+          if (f) { if (ort === nach) { ok.push({ k: d.k, id: f.id }); id = 'schon'; } else id = f.id; break; }
+        }
+        if (id === 'schon') return;
+        if (!id) throw new Error('nicht gefunden');
+      }
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?addParents=${nach}&removeParents=${von}&supportsAllDrives=true&fields=id,parents`, { method: 'PATCH', headers: H, body: '{}' });
+      if (r.ok) { ok.push({ k: d.k, id }); return; }
+      // Schon verschoben (zweiter Versuch nach Abbruch): steht die Datei im Ziel, ist alles gut.
+      const g = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=parents&supportsAllDrives=true`, { headers: H }).then((x) => x.json()).catch(() => ({}));
+      if ((g.parents || []).includes(nach)) { ok.push({ k: d.k, id }); return; }
+      throw new Error('Drive ' + r.status);
+    } catch (e) { fehler.push({ k: d.k, grund: e.message }); }
+  };
+  for (let i = 0; i < liste.length; i += 8) await Promise.all(liste.slice(i, i + 8).map(eine));
+  return jsonResp({ ok, fehler });
 }
 
 // Alle Fotos eines Onboardings sind oben → kurze Mail an Noah, damit niemand Tage auf „ist schon was da?“ wartet.
@@ -531,6 +613,8 @@ export default {
       if (p === '/upload-chunk'    || p === '/api/upload-chunk')    return handleUploadChunk(request, env);
       if (p === '/upload-stand')  return handleUploadStand(request);
       if (p === '/upload-fertig') return handleUploadFertig(request, env);
+      if (p === '/eingang')       return handleEingang(request, env);
+      if (p === '/verschieben')   return handleVerschieben(request, env);
       return new Response('Not found', { status: 404, headers: CORS });
     } catch (err) {
       console.error('[Worker]', err.message);
