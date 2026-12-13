@@ -19,9 +19,9 @@ def fuss_neu(h):
     assert 'fuss-gewerke' not in h.split('<footer', 1)[-1] and 'Einsatzgebiet' not in h.split('<footer', 1)[-1]
     # Karriereseite (Noah, 21.11.2026): Link im Fuß unter „Unternehmen“, und die „Wir suchen dich“-Karte im Team zeigt auf
     # /karriere/ statt auf den alten Opener-Funnel
-    if '<a href="/karriere/">Jobs</a>' not in h:
-        h = h.replace('<li><a href="/ueber-uns/">Über uns</a></li>', '<li><a href="/ueber-uns/">Über uns</a></li><li><a href="/karriere/">Jobs</a></li>', 1)
-    h = h.replace('href="https://jobs.die-handwerksmanufaktur.de/" rel="noopener"', 'href="/karriere/"')
+    if '<a href="/jobs/">Jobs</a>' not in h:
+        h = h.replace('<li><a href="/ueber-uns/">Über uns</a></li>', '<li><a href="/ueber-uns/">Über uns</a></li><li><a href="/jobs/">Jobs</a></li>', 1)
+    h = h.replace('href="https://jobs.die-handwerksmanufaktur.de/" rel="noopener"', 'href="/jobs/"')
     return h
 
 

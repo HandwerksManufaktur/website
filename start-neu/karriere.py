@@ -413,7 +413,7 @@ def jobposting():
                      "datePosted": "2026-11-21", "validThrough": "2027-03-31", "employmentType": s["jp_typ"],
                      "hiringOrganization": org, "jobLocationType": "TELECOMMUTE", "directApply": False,
                      "applicantLocationRequirements": [{"@type": "Country", "name": n} for n in ("Deutschland", "Österreich", "Schweiz")],
-                     "url": f"https://gewerke.handwerksmanufaktur.digital/karriere/#stelle-{s['id']}"})
+                     "url": f"https://gewerke.handwerksmanufaktur.digital/jobs/#stelle-{s['id']}"})
     return '<script type="application/ld+json">' + json.dumps(jobs, ensure_ascii=False) + "</script>"
 
 
@@ -422,7 +422,7 @@ def bauen():
     alt_titel = re.search(r"<title>(.*?)</title>", h).group(1)
     alt_beschr = re.search(r'<meta name="description" content="([^"]*)"', h).group(1)
     h = h.replace(alt_titel, TITEL).replace(alt_beschr, BESCHR)
-    h = h.replace("https://gewerke.handwerksmanufaktur.digital/ueber-uns/", "https://gewerke.handwerksmanufaktur.digital/karriere/")
+    h = h.replace("https://gewerke.handwerksmanufaktur.digital/ueber-uns/", "https://gewerke.handwerksmanufaktur.digital/jobs/")
     # Vorlade-Bilder von Über uns raus, das Hero-Standbild der Karriereseite rein
     h, n = re.subn(r'<link rel="preload" as="image"[^>]*>', "", h)
     assert n >= 1, n
@@ -435,10 +435,10 @@ def bauen():
     h = h.replace("</body>", SKRIPT + "</body>", 1)
     h = fuss_neu(h)
     assert "class=aktiv" not in h and "ueber-uns/\"" not in h.split("<main", 1)[1].split("</main>")[0]
-    ziel = WURZEL / "karriere/index.html"
+    ziel = WURZEL / "jobs/index.html"
     ziel.parent.mkdir(exist_ok=True)
     ziel.write_text(h, encoding="utf-8")
-    print("✓ karriere/index.html", len(h))
+    print("✓ jobs/index.html", len(h))
 
 
 if __name__ == "__main__":
