@@ -5,7 +5,8 @@ Aufbau nach der Kurslektion „Recruiting Seite / Karriere Seite Aufbau“ (Agen
 offene Stellen → Werte → Benefits → Stimme → Team, dazu Schnellbewerbung ohne langes Formular und mobil zuerst.
 Inhalte der Opener-Stelle aus dem eigenen Bewerber-Funnel (firma/sales-funnel/adapted/home.md) und der JOIN-Anzeige
 (firma/sales-funnel/join-anzeige.md): Zeiten, Provision pro ERSCHIENENEM Termin, über 30 Termine in einer Woche.
-Kopf, Menü und Fuß kommen aus ueber-uns/index.html, damit sie nie auseinanderlaufen. Bewerbungen gehen wie das
+Kopf, Menü und Fuß kommen aus ueber-uns/index.html, damit sie nie auseinanderlaufen. Die Knöpfe der drei Stellen führen seit 13.12.2026 auf die Perspective-Funnels
+(jobs.handwerksmanufaktur.digital, wie die SHK-Seite); nur die Initiativ-Bewerbung geht wie das
 Kontaktformular über Web3Forms an info@ (Betreff „Neue Bewerbung: <Stelle>“).
 
 Aufruf: /Users/noahs/CEO-GPT/.venv/bin/python firma/website/start-neu/karriere.py
@@ -27,14 +28,14 @@ PLUS = '<span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/>
 TEL = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>'
 MAIL = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 
-TITEL = "Karriere – Jobs bei der HandwerksManufaktur, 100 % remote"
+TITEL = "Jobs bei der HandwerksManufaktur: Karriere im Vertrieb, 100 % remote"
 BESCHR = ("Wir suchen Verstärkung: Opener im Vertrieb, Account Manager / Media Buyer und Backoffice. "
           "100 % remote, Bewerbung in zwei Minuten ohne Lebenslauf.")
 
 # ── Die drei Stellen ───────────────────────────────────────────────────────────────────────────────
 STELLEN = [
     {
-        "id": "opener", "bereich": "Vertrieb", "titel": "Opener (m/w/d)", "kurz": "Opener",
+        "id": "opener", "funnel": "https://jobs.handwerksmanufaktur.digital/", "bereich": "Vertrieb", "titel": "Opener (m/w/d)", "kurz": "Opener",
         "fakten": ["Remote", "Vollzeit", "ab sofort"],
         "satz": "Du rufst Handwerksbetriebe an und legst Termine für unser Sales-Team.",
         "aufgaben": ["Du telefonierst mit Inhabern von Handwerksbetrieben.",
@@ -51,7 +52,7 @@ STELLEN = [
         "jp_typ": "FULL_TIME",
     },
     {
-        "id": "account", "bereich": "Fulfillment", "titel": "Account Manager / Media Buyer (m/w/d)", "kurz": "Account Manager",
+        "id": "account", "funnel": "https://jobs.handwerksmanufaktur.digital/account-manager", "bereich": "Fulfillment", "titel": "Account Manager / Media Buyer (m/w/d)", "kurz": "Account Manager",
         "fakten": ["Remote", "Vollzeit", "ab sofort"],
         "satz": "Du betreust unsere Kunden und sorgst dafür, dass ihre Anzeigen Anfragen und Bewerber bringen.",
         "aufgaben": ["Du betreust Handwerksbetriebe, deren Anzeigen bei uns laufen, für neue Kunden oder neue Mitarbeiter.",
@@ -68,7 +69,7 @@ STELLEN = [
         "jp_typ": "FULL_TIME",
     },
     {
-        "id": "backoffice", "bereich": "Backoffice", "titel": "Backoffice & Administration (m/w/d)", "kurz": "Backoffice",
+        "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/backoffice", "bereich": "Backoffice", "titel": "Backoffice & Administration (m/w/d)", "kurz": "Backoffice",
         "fakten": ["Remote", "Teilzeit möglich", "ab sofort"],
         "satz": "Du hältst uns den Rücken frei: Kundenakten, Termine, Rechnungen und Postfach.",
         "aufgaben": ["Du nimmst neue Kunden auf: Unterlagen, Zugänge und Termine für Drehtag und Kick-off.",
@@ -101,7 +102,7 @@ def stelle(i, s):
             f'<div><h4>Deine Aufgaben</h4>{liste(s["aufgaben"])}</div>'
             f'<div><h4>Das bringst du mit</h4>{liste(s["mitbringen"])}</div>'
             f'<div><h4>Das bekommst du</h4>{liste(s["bekommen"])}</div></div>'
-            f'<a class="btn btn-bronze" href="#bewerben" data-stelle="{s["id"]}">Als {s["kurz"]} bewerben {PFEIL}</a></div></details>')
+            f'<a class="btn btn-bronze" href="{s["funnel"]}" target="_blank" rel="noopener">Als {s["kurz"]} bewerben {PFEIL}</a></div></details>')
 
 
 WERTE = [
@@ -190,7 +191,7 @@ def main_html():
     wahl = "".join(f'<label class="kq-opt"><input type="radio" name="stelle" value="{s["titel"]}" data-id="{s["id"]}"><span>{s["kurz"]}</span></label>'
                    for s in STELLEN) + '<label class="kq-opt"><input type="radio" name="stelle" value="Initiativbewerbung" data-id="initiativ"><span>Initiativ</span></label>'
     return f'''<main id="inhalt"><section class="hero-klein hk-neu hk-karriere"><div class="hk-film" aria-hidden="true"><div class="hk-lage an hk-einzel"><video class="hk-desk" muted loop playsinline preload="none" data-hand data-src="/static/assets/vid/karriere/hero-d.mp4" poster="/static/assets/vid/karriere/hero-d.jpg"></video><video class="hk-mobil" muted loop playsinline preload="none" data-hand data-src="/static/assets/vid/karriere/hero-m.mp4" poster="/static/assets/vid/karriere/hero-m.jpg"></video></div></div><button class="pause" aria-label="Video anhalten"><svg class="zu" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="an" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></button>
-<div class="wrap"><nav class="brot" aria-label="Pfad"><a href="/">Start</a><span>›</span><span>Karriere</span></nav><span class="kicker">Karriere</span><h1>Arbeite von überall. Fürs Handwerk.</h1><p class="lead">Wir bauen ein Team mit Leuten auf, die richtig Gas geben, frei arbeiten wollen und Bock haben, über sich hinauszuwachsen.</p><div class="knopfzeile"><a class="btn btn-bronze" href="#stellen">Offene Stellen ansehen {PFEIL}</a><a class="btn btn-umriss" href="#kennenlernen">Lerne uns kennen</a></div><div class="hero-fakten"><span><span class="stern">★★★★★</span> <b>5,0</b> auf Google</span><span><b>150+</b> Betriebe</span><span><b>100 %</b> remote</span></div></div></section>
+<div class="wrap"><nav class="brot" aria-label="Pfad"><a href="/">Start</a><span>›</span><span>Jobs</span></nav><span class="kicker">Jobs</span><h1>Arbeite von überall. Fürs Handwerk.</h1><p class="lead">Wir bauen ein Team mit Leuten auf, die richtig Gas geben, frei arbeiten wollen und Bock haben, über sich hinauszuwachsen.</p><div class="knopfzeile"><a class="btn btn-bronze" href="#stellen">Offene Stellen ansehen {PFEIL}</a><a class="btn btn-umriss" href="#kennenlernen">Lerne uns kennen</a></div><div class="hero-fakten"><span><span class="stern">★★★★★</span> <b>5,0</b> auf Google</span><span><b>150+</b> Betriebe</span><span><b>100 %</b> remote</span></div></div></section>
 {kennen}
 <section class="sek band auf-dunkel kr-vorteile-sek"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Was wir bieten</span><h2>Deine Vorteile bei uns.</h2></div><div class="kr-bieten">{bieten}</div></div></section>
 {vergleich}
@@ -410,7 +411,7 @@ def jobposting():
                 "</ul><p>Das bekommst du:</p><ul>" + "".join(f"<li>{x}</li>" for x in s["bekommen"]) + "</ul>")
         jobs.append({"@context": "https://schema.org", "@type": "JobPosting", "title": s["titel"], "description": text,
                      "datePosted": "2026-11-21", "validThrough": "2027-03-31", "employmentType": s["jp_typ"],
-                     "hiringOrganization": org, "jobLocationType": "TELECOMMUTE", "directApply": True,
+                     "hiringOrganization": org, "jobLocationType": "TELECOMMUTE", "directApply": False,
                      "applicantLocationRequirements": [{"@type": "Country", "name": n} for n in ("Deutschland", "Österreich", "Schweiz")],
                      "url": f"https://gewerke.handwerksmanufaktur.digital/karriere/#stelle-{s['id']}"})
     return '<script type="application/ld+json">' + json.dumps(jobs, ensure_ascii=False) + "</script>"
