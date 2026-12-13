@@ -68,6 +68,33 @@
       t.onabort = function () { nein(t.error || new Error('abgebrochen')); };
     });
   }
+  // Manche Browser (Safari privat, In-App-Browser von WhatsApp/Instagram, WebKit-Testbrowser) speichern keine Datei-Blobs
+  // in IndexedDB, wohl aber reine Bytes. Dann landet die Datei in 8-MB-Stücken als ArrayBuffer im Gerät (14.12.2026).
+  var TEIL = 8 * 1024 * 1024;
+  function teilKey(id, i) { return id + '#' + ('00000' + i).slice(-5); }
+  function teilBereich(id) { return w.IDBKeyRange.bound(id + '#', id + '#\uffff'); }
+  function bytesVon(b) {
+    if (b.arrayBuffer) return b.arrayBuffer();
+    return new Promise(function (ok, nein) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { nein(r.error); }; r.readAsArrayBuffer(b); });
+  }
+  function sichereTeile(db, m) {
+    var dat = m.datei, n = Math.max(1, Math.ceil(dat.size / TEIL)), i = 0;
+    function naechstes() {
+      if (i >= n) return Promise.resolve(n);
+      var a = i * TEIL, stk = dat.slice(a, Math.min(dat.size, a + TEIL)), k = teilKey(m.id, i);
+      return bytesVon(stk).then(function (buf) { return tx(db, 'blob', 'readwrite', function (s) { return s.put(buf, k); }); })
+        .then(function () { i++; return naechstes(); });
+    }
+    return naechstes();
+  }
+  function holeBlob(db, m) {
+    if (!m.teile) return tx(db, 'blob', 'readonly', function (s) { return s.get(m.id); });
+    return tx(db, 'blob', 'readonly', function (s) { return s.getAll(teilBereich(m.id)); }).then(function (t) {
+      if (!t || t.length !== m.teile) return null;
+      var b = new Blob(t, { type: m.mime || '' });
+      return b.size === m.size ? b : null;
+    });
+  }
   var DEKODIER = Promise.resolve();
   function nacheinander(fn) { var p = DEKODIER.then(fn); DEKODIER = p.catch(function () {}); return p; }
   function zufall() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -105,7 +132,7 @@
       metas = (metas || []).sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
       return Promise.all(metas.map(function (m) {
         if (m.status === 'fertig') return m;
-        return tx(self.db, 'blob', 'readonly', function (s) { return s.get(m.id); }).then(function (b) {
+        return holeBlob(self.db, m).then(function (b) {
           if (b) { m.datei = b; if (m.status === 'laeuft') m.status = 'wartet'; }
           else m.status = 'verloren';
           return m;
@@ -150,7 +177,7 @@
   Hoch.prototype._loesche = function (id) {
     if (!this.db) return Promise.resolve();
     var db = this.db;
-    return tx(db, 'blob', 'readwrite', function (s) { return s.delete(id); }).catch(function () {})
+    return tx(db, 'blob', 'readwrite', function (s) { s.delete(teilBereich(id)); return s.delete(id); }).catch(function () {})
       .then(function () { return tx(db, 'meta', 'readwrite', function (s) { return s.delete(id); }); }).catch(function () {});
   };
 
@@ -183,7 +210,12 @@
             if (self.eintraege.indexOf(m) < 0 || !m.datei || m.status === 'fertig') return;
             return tx(self.db, 'blob', 'readwrite', function (s) { return s.put(m.datei, m.id); })
               .then(function () { m._gesichert = true; })
-              .catch(function () { m._nurSpeicher = true; self.speicherFehler = true; self._melde(); });
+              .catch(function () {
+                // Blob abgelehnt: als Bytes in Stücken sichern, damit auch dieser Browser nach einem Abbruch weitermacht.
+                if (self.eintraege.indexOf(m) < 0 || !m.datei || m.status === 'fertig') return;
+                return sichereTeile(self.db, m).then(function (n) { m.teile = n; m._gesichert = true; return self._speichereMeta(m); },
+                  function () { m._nurSpeicher = true; self.speicherFehler = true; self._melde(); });
+              });
           });
         }, Promise.resolve());
       }, function () { drin.forEach(function (m) { m._nurSpeicher = true; }); self.speicherFehler = true; self._melde(); });
@@ -434,7 +466,7 @@
           try { w.URL.revokeObjectURL(url); } catch (e) {}
           m.klein = 1;
           if (!b || m._weg || b.size > m.size * 0.8) return ok();
-          var neu = { size: b.size, mime: 'image/jpeg', orig: m.size, name: String(m.name || 'foto').replace(/\.(jpe?g|heic|heif)$/i, '') + '.jpg' };
+          var neu = { teile: 0, size: b.size, mime: 'image/jpeg', orig: m.size, name: String(m.name || 'foto').replace(/\.(jpe?g|heic|heif)$/i, '') + '.jpg' };
           function nimm() { m.datei = b; for (var y in neu) m[y] = neu[y]; ok(); }
           if (!self.db || m._nurSpeicher) return nimm();
           var k = {}; for (var x in m) if (x !== 'datei' && x.charAt(0) !== '_') k[x] = m[x];
@@ -538,12 +570,12 @@
         var d = je[m.id];
         if (d && d.status === 'fertig') { m.status = 'fertig'; m.pos = m.size; delete m.datei; return; }
         if (d && d.url && !m.url) {
-          ['url', 'pos', 'size', 'name', 'mime', 'klein', 'orig', 'sitzZiel', 'ziel', 'endziel', 'zwischen', 'driveId'].forEach(function (f) { if (f in d) m[f] = d[f]; });
+          ['url', 'pos', 'size', 'name', 'mime', 'klein', 'orig', 'sitzZiel', 'ziel', 'endziel', 'zwischen', 'driveId', 'teile'].forEach(function (f) { if (f in d) m[f] = d[f]; });
           if (d.klein && d.orig) m._blobHolen = true;        // der andere Tab hat verkleinert: dessen Datei nehmen
         }
       });
       return Promise.all(self.eintraege.filter(function (m) { return m._blobHolen; }).map(function (m) {
-        return tx(self.db, 'blob', 'readonly', function (s) { return s.get(m.id); }).then(function (b) { if (b) m.datei = b; m._blobHolen = false; });
+        return holeBlob(self.db, m).then(function (b) { if (b) m.datei = b; m._blobHolen = false; });
       }));
     }).catch(function () {});
   };
