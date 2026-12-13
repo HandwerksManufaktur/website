@@ -71,11 +71,10 @@ STELLEN = [
     {
         "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/backoffice", "bereich": "Backoffice", "titel": "Backoffice & Administration (m/w/d)", "kurz": "Backoffice",
         "fakten": ["Remote", "Teilzeit möglich", "ab sofort"],
-        "satz": "Du hältst uns den Rücken frei: Kundenakten, Termine, Rechnungen und Postfach.",
+        "satz": "Du hältst uns den Rücken frei: Kundenakten, Termine und Rechnungen.",
         "aufgaben": ["Du nimmst neue Kunden auf: Unterlagen, Zugänge und Termine für Drehtag und Kick-off.",
                      "Du pflegst Kundenakten und CRM und behältst Termine und Fristen im Blick.",
-                     "Du bereitest Rechnungen vor, ordnest Belege und gleichst Zahlungen ab.",
-                     "Du sortierst das Postfach und beantwortest einfache Anfragen selbst."],
+                     "Du bereitest Rechnungen vor, ordnest Belege und gleichst Zahlungen ab."],
         "mitbringen": ["Du arbeitest gern ordentlich und vergisst nichts.",
                        "Erfahrung im Büro oder in der Assistenz ist ein Plus.",
                        "Du kommst mit Google Workspace, Tabellen und neuen Programmen schnell klar.",
