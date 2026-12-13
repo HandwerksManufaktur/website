@@ -22,3 +22,9 @@ database_id = "4689f378-68a6-4ef2-8426-92af485ade62"
 binding = "RUN_DB"
 database_name = "run-db"
 database_id = "cf95c7ba-86cb-4923-9be7-63eb7e3f50aa"
+
+# 📥 Nachreichen-Links (13.12.2026): create-folders legt je Onboarding einen Hochladen-Link an (Worker hwm-hochladen,
+# system/apps/hochladen), damit der Kunde später Fotos ohne Login genau in seine Ordner nachreichen kann.
+[[kv_namespaces]]
+binding = "HOCHLADEN_LINKS"
+id = "788a9ac9d7f543b7bfd6f5bbc20ec8b5"

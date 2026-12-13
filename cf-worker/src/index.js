@@ -137,7 +137,7 @@ async function createGoogleDoc(token, name, htmlContent, folderId) {
   return data.id;
 }
 
-async function sendNotification(env, firmaName, serviceType, driveLink, formData, missing = []) {
+async function sendNotification(env, firmaName, serviceType, driveLink, formData, missing = [], nachreichen = null) {
   if (!env.RESEND_API_KEY) { console.error('[Email] RESEND_API_KEY not set'); return; }
   if (!env.NOTIFY_EMAIL)   { console.error('[Email] NOTIFY_EMAIL not set'); return; }
 
@@ -170,6 +170,7 @@ async function sendNotification(env, firmaName, serviceType, driveLink, formData
     <div style="padding:20px 24px;background:#f4f6f8">
       <a href="${driveLink}" style="display:inline-block;background:#D4860A;color:#fff;padding:11px 22px;border-radius:6px;text-decoration:none;font-weight:700;font-size:13px;margin-bottom:20px">→ Drive-Ordner öffnen</a>
       ${missingHtml}
+      ${nachreichen ? `<p style="font-size:12.5px;color:#333;margin:0 0 18px">Link zum Nachreichen von Fotos (für den Kunden, kein Login): <a href="${nachreichen}">${nachreichen}</a></p>` : ''}
       <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.10)">
         ${rows}
       </table>
@@ -198,6 +199,13 @@ async function handleCreateFolders(request, env, ctx) {
   // Upload-Logik (Abbruch bei Foto-Fehlern, doppelte Ordner-Sets). Klare Ansage statt Chaos.
   if (clientV < 4) {
     return jsonResp({ error: 'Diese Seite wurde zwischenzeitlich aktualisiert. Bitte lade die Seite einmal neu (Strg+R bzw. Cmd+R) und sende das Formular danach erneut ab — deine Texteingaben bleiben dabei gespeichert, nur die Fotos musst du nochmal auswählen.' }, 409);
+  }
+
+  // Gleiche Abgabe nochmal (Antwort ging am Handy verloren, Kunde tippt erneut): gespeicherte Antwort zurück, nichts doppelt.
+  const abgabeId = typeof body.abgabeId === 'string' && /^[a-z0-9]{8,40}$/.test(body.abgabeId) ? body.abgabeId : null;
+  if (abgabeId && env.HOCHLADEN_LINKS) {
+    const schon = await env.HOCHLADEN_LINKS.get('abgabe:' + abgabeId);
+    if (schon) return jsonResp(JSON.parse(schon));
   }
 
   const token    = await getAccessToken(env.GOOGLE_CLIENT_EMAIL, env.GOOGLE_PRIVATE_KEY);
@@ -234,6 +242,9 @@ async function handleCreateFolders(request, env, ctx) {
   }
 
   const driveLink = `https://drive.google.com/drive/folders/${customerFolderId}`;
+  let nachreichen = null;
+  try { nachreichen = await nachreichenLink(env, firmaName, serviceType, folderIds, leistungen, customerFolderId); }
+  catch (e) { console.error('[Nachreichen-Link]', e.message); }
 
   // Create Google Doc with form data
   if (formData && Object.keys(formData).length > 0) {
@@ -266,7 +277,7 @@ async function handleCreateFolders(request, env, ctx) {
 
   // Send email
   try {
-    await sendNotification(env, firmaName, serviceType, driveLink, formData, missing);
+    await sendNotification(env, firmaName, serviceType, driveLink, formData, missing, nachreichen);
   } catch(e) {
     console.error('[Email ERROR]', e.message);
   }
@@ -284,7 +295,11 @@ async function handleCreateFolders(request, env, ctx) {
     console.error('[Eingang ERROR]', err.message);
   }
 
-  return jsonResp({ success: true, folderIds, customerFolderId, rootId, driveLink, eingangId });
+  const antwort = { success: true, folderIds, customerFolderId, rootId, driveLink, eingangId, nachreichen };
+  if (abgabeId && env.HOCHLADEN_LINKS) {
+    try { await env.HOCHLADEN_LINKS.put('abgabe:' + abgabeId, JSON.stringify(antwort), { expirationTtl: 60 * 60 * 24 * 30 }); } catch (e) {}
+  }
+  return jsonResp(antwort);
 }
 
 async function handleStartUpload(request, env) {
@@ -298,6 +313,10 @@ async function handleStartUpload(request, env) {
     'X-Upload-Content-Type': mimeType || 'application/octet-stream',
   };
   if (totalSize) headers['X-Upload-Content-Length'] = String(totalSize);
+  // 13.12.2026 (Arturi): Mit Origin erlaubt Google dem Formular, die Stücke DIREKT hochzuladen (hochladen-kern.js) —
+  // schneller und ohne Worker-Umweg. Nur unsere eigenen Seiten.
+  const herkunft = request.headers.get('Origin') || '';
+  if (/^https:\/\/([a-z0-9-]+\.)*(handwerksmanufaktur\.digital|handwerksmanufaktur\.workers\.dev|die-handwerksmanufaktur\.de)$/.test(herkunft)) headers.Origin = herkunft;
 
   const res = await fetch(
     'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true',
@@ -319,6 +338,7 @@ async function handleUploadChunk(request, env) {
   const totalSize = parseInt(formData.get('totalSize'));
 
   if (!chunk || !sessionUrl) return jsonResp({ error: 'chunk and sessionUrl required' }, 400);
+  if (typeof sessionUrl !== 'string' || !/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(sessionUrl) || !/upload_id=/.test(sessionUrl)) return jsonResp({ error: 'ungültig' }, 400);
 
   const chunkBuffer  = await chunk.arrayBuffer();
   const isLast       = byteEnd + 1 >= totalSize;
@@ -337,6 +357,65 @@ async function handleUploadChunk(request, env) {
   }
   const txt = await res.text();
   throw new Error(`Chunk upload failed ${res.status}: ${txt}`);
+}
+
+// Stand einer Resumable-Sitzung (für das Weitermachen nach Abbruch/Standby). Der Browser darf den Range-Kopf von Google
+// nicht lesen, der Worker schon. Nur echte Drive-Upload-Adressen.
+async function handleUploadStand(request) {
+  const { sessionUrl, totalSize } = await request.json();
+  if (typeof sessionUrl !== 'string' || !/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(sessionUrl) || !/upload_id=/.test(sessionUrl)) return jsonResp({ error: 'ungültig' }, 400);
+  const r = await fetch(sessionUrl, { method: 'PUT', headers: { 'Content-Range': 'bytes */' + (Number(totalSize) || '*'), 'Content-Length': '0' } });
+  if (r.status === 200 || r.status === 201) return jsonResp({ fertig: true });
+  if (r.status === 308) { const rg = r.headers.get('range'); return jsonResp({ pos: rg ? parseInt(rg.split('-')[1], 10) + 1 : 0 }); }
+  if (r.status === 404 || r.status === 410) return jsonResp({ weg: true });
+  return jsonResp({ error: 'Google ' + r.status }, 502);
+}
+
+// Alle Fotos eines Onboardings sind oben → kurze Mail an Noah, damit niemand Tage auf „ist schon was da?“ wartet.
+async function handleUploadFertig(request, env) {
+  const b = await request.json().catch(() => ({}));
+  const firma = String(b.firmaName || '').slice(0, 120);
+  if (!firma || !env.RESEND_API_KEY || !env.NOTIFY_EMAIL || /^zz test/i.test(firma)) return jsonResp({ ok: true });
+  const je = Object.entries(b.je || {}).filter(([, n]) => Number(n) > 0).slice(0, 40);
+  const summe = je.reduce((a, [, n]) => a + Number(n), 0);
+  const fehler = (Array.isArray(b.fehler) ? b.fehler : []).slice(0, 20).map(String);
+  const drive = typeof b.drive === 'string' && /^https:\/\/drive\.google\.com\/[A-Za-z0-9_\-\/?=&.]+$/.test(b.drive) ? b.drive : '';
+  // Dieselbe Meldung (Betrieb + Anzahl + Fehler) höchstens einmal in 10 Minuten (gegen Doppel- und Spam-Aufrufe).
+  // Wird ein Rest später nachgeschickt, ändert sich die Anzahl, dann kommt die neue Meldung durch.
+  if (env.HOCHLADEN_LINKS) {
+    const sp = 'fertigmail:' + firma.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').slice(0, 80) + ':' + Object.values(b.je || {}).reduce((a, n) => a + (Number(n) || 0), 0) + ':' + (Array.isArray(b.fehler) ? b.fehler.length : 0);
+    if (await env.HOCHLADEN_LINKS.get(sp)) return jsonResp({ ok: true, schon: true });
+    await env.HOCHLADEN_LINKS.put(sp, '1', { expirationTtl: 600 });
+  }
+  const html = `<p><b>${escHtml(firma)}</b>: alle Fotos aus dem Onboarding sind oben (${summe} Datei${summe === 1 ? '' : 'en'}).</p>` +
+    `<ul>${je.map(([k, n]) => `<li>${escHtml(k)}: ${Number(n)}</li>`).join('')}</ul>` +
+    (fehler.length ? `<p style="color:#9a4b0b">Nicht hochgeladen: ${fehler.map(escHtml).join(', ')}</p>` : '') +
+    (drive ? `<p><a href="${escHtml(drive)}">Zum Drive-Ordner</a></p>` : '');
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'Onboarding <onboarding@handwerksmanufaktur.digital>', to: [env.NOTIFY_EMAIL], subject: `📥 ${firma}: ${summe} Fotos/Dateien vollständig hochgeladen${fehler.length ? ` (${fehler.length} fehlen)` : ''}`, html }),
+  }).catch(() => {});
+  return jsonResp({ ok: true });
+}
+
+// Nachreichen-Link (hwm-hochladen, gleiche KV): Kunde lädt später weitere Fotos genau in seine Onboarding-Ordner.
+async function nachreichenLink(env, firmaName, serviceType, folderIds, leistungen, customerFolderId) {
+  if (!env.HOCHLADEN_LINKS) return null;
+  const z = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  const k = Array.from(b, (x) => z[x % z.length]).join('');
+  const kategorien = [];
+  leistungen.forEach((n, i) => { if (folderIds['leistung_' + i]) kategorien.push({ name: n || `Leistung ${i + 1}`, ordner: folderIds['leistung_' + i] }); });
+  if (folderIds.teamfotos) kategorien.push({ name: 'Team & Betrieb', ordner: folderIds.teamfotos });
+  if (folderIds.inhaberfoto) kategorien.push({ name: 'Inhaberfoto', ordner: folderIds.inhaberfoto });
+  if (folderIds.logo) kategorien.push({ name: 'Logo', ordner: folderIds.logo });
+  // gleichnamige Leistungen nur einmal als Kachel
+  const gesehen = {};
+  const kats = kategorien.filter((x) => (gesehen[x.name] ? false : (gesehen[x.name] = true)));
+  await env.HOCHLADEN_LINKS.put('link:' + k, JSON.stringify({ name: firmaName, ordner: folderIds.sonstiges || customerFolderId, drive: customerFolderId,
+    kategorien: kats, erstellt: new Date().toISOString(), quelle: 'onboarding-' + serviceType }));
+  return 'https://hwm-hochladen.handwerksmanufaktur.workers.dev/' + k;
 }
 
 /* ---------------- Interner Mailweg für andere Worker (angebot-worker) ---------------- */
@@ -450,6 +529,8 @@ export default {
       if (p === '/create-folders'  || p === '/api/create-folders')  return handleCreateFolders(request, env, ctx);
       if (p === '/start-upload'    || p === '/api/start-upload')    return handleStartUpload(request, env);
       if (p === '/upload-chunk'    || p === '/api/upload-chunk')    return handleUploadChunk(request, env);
+      if (p === '/upload-stand')  return handleUploadStand(request);
+      if (p === '/upload-fertig') return handleUploadFertig(request, env);
       return new Response('Not found', { status: 404, headers: CORS });
     } catch (err) {
       console.error('[Worker]', err.message);

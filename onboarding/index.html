@@ -175,6 +175,11 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-we
 .btn-finish:hover{background:var(--accent-hover)}
 
 /* UPLOAD OVERLAY */
+.ob-fort{width:min(400px,86vw);margin-top:18px;text-align:left}
+.ob-balken{height:8px;border-radius:5px;background:var(--border);overflow:hidden}.ob-balken i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.ob-zeile{font-size:15px;font-weight:600;color:var(--text);margin:10px 0 4px}
+.ob-hinweis{font-size:14px;color:var(--muted);line-height:1.55;margin:0}
+.ob-nach{max-width:440px;margin:18px auto 0;font-size:15px;line-height:1.6;color:var(--muted)}.ob-nach a{color:var(--accent);font-weight:600;word-break:break-all}
 .upload-overlay{display:none;position:fixed;inset:0;background:var(--bg);z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center}
 .upload-overlay.visible{display:flex}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
@@ -272,6 +277,13 @@ body{-webkit-font-smoothing:antialiased;font-size:15px}
   <div style="font-family:var(--font-head);font-size:32px;font-weight:800;color:var(--text);margin-bottom:8px">Wir richten alles ein</div>
   <div style="font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5">Eure Google-Drive-Ordner werden angelegt…</div>
   <div class="upload-steps" id="uploadSteps"></div>
+  <div class="ob-fort" id="obFort" hidden>
+    <div class="ob-balken"><i id="obBalken"></i></div>
+    <p class="ob-zeile" id="obZeile"></p>
+    <p class="ob-hinweis">📱 Bitte den Bildschirm anlassen, bis alles oben ist. Bricht es doch ab: Seite einfach wieder öffnen, es geht von selbst weiter. Die Fotos müsst ihr nicht neu auswählen.</p>
+    <div id="obListe" style="max-height:30vh;overflow:auto;margin-top:14px"></div>
+    <button type="button" id="obNochmal" class="btn-next" style="display:none;margin-top:14px" onclick="obFortsetzen(true)">Fehlende Dateien nochmal senden</button>
+  </div>
 </div>
 
 <!-- SUCCESS -->
@@ -395,7 +407,7 @@ body{-webkit-font-smoothing:antialiased;font-size:15px}
       </div>
       <div class="card-body">
         <div class="hinweis-box" style="margin-bottom:18px">
-          <strong>Wichtig:</strong> Die Fotos müssen nicht perfekt sein — ladet einfach hoch, was ihr gerade da habt. Je mehr Material wir haben, desto besser wird eure Website. Und falls gerade etwas fehlt: Schickt das Formular trotzdem ab — fehlende Fotos könnt ihr später einfach in der Google Drive nachreichen.
+          <strong>Wichtig:</strong> Die Fotos müssen nicht perfekt sein — ladet einfach hoch, was ihr gerade da habt. Je mehr Material wir haben, desto besser wird eure Website. Und falls gerade etwas fehlt: Schickt das Formular trotzdem ab — fehlende Fotos könnt ihr später über euren persönlichen Link nachreichen (den bekommt ihr nach dem Absenden). Eure Auswahl bleibt gespeichert, auch wenn ihr die Seite zwischendurch schließt.
         </div>
         <div class="fg">
           <div class="foto-grid">
@@ -466,6 +478,7 @@ body{-webkit-font-smoothing:antialiased;font-size:15px}
   <button class="btn-next" id="btnNext" onclick="goNext()">Weiter →</button>
 </div>
 
+<script src="hochladen-kern.js?v=20261213"></script>
 <script>
 // === CONFIG ===
 const STEP_MESSAGES = {
@@ -684,7 +697,7 @@ function addSP(id) {
 }
 function removeLeistung(id) {
   const el = document.getElementById('leistung-' + id);
-  if (el) { delete fileStore[el.dataset.uploadKey]; el.remove(); }
+  if (el) { (fileStore[el.dataset.uploadKey] || []).forEach(function(m) { OBH.entfernen(m); }); delete fileStore[el.dataset.uploadKey]; el.remove(); }
   document.querySelectorAll('.leistung-item').forEach(function(item, i) {
     item.querySelector('.leistung-num').textContent = 'Leistung ' + String(i + 1).padStart(2, '0');
   });
@@ -700,30 +713,81 @@ function setTeamChoice(c) {
 }
 
 // === FILE UPLOADS ===
+// 13.12.2026 (Arturi): Ausgewählte Dateien liegen sofort im Gerätespeicher (hochladen-kern.js). Neu laden, Standby,
+// Rausfliegen: die Auswahl bleibt, der Upload geht nach dem Absenden direkt zu Google und macht nach Abbrüchen weiter.
 const fileStore = {};
+const OB_ORDNER_KEY = 'hwm_wd_ordner_v1';
+const OB_VORSCHAU = { logo: 'logoPreview', inhaberfoto: 'inhaberPreview', teamfotos: 'teamPreview', einwilligungen: 'einwPreview' };
+const OBH = new HWMHoch({ db: 'hwm-ob-webdesign', parallel: 3, start: obStart, stand: obStand, proxy: obUmweg, onAenderung: obFortschritt });
 function storeFiles(f, k) { if (!fileStore[k]) fileStore[k] = []; fileStore[k].push(...f); }
 function removeStoredFile(storeKey, fileObj) {
   const arr = fileStore[storeKey];
   if (!arr) return;
   const i = arr.indexOf(fileObj);
   if (i > -1) arr.splice(i, 1);
+  OBH.entfernen(fileObj);
 }
-function handleFiles(files, previewId, storeKey) {
-  // Ordner-Einträge & leere Dateien rausfiltern (0-Byte-Uploads lassen Drive mit 400 scheitern)
-  const clean = [...files].filter(function(f) { return f.size > 0; });
-  storeFiles(clean, storeKey);
+function obLeistungsName(storeKey) {
+  const it = [...document.querySelectorAll('.leistung-item')].find(function(x) { return x.dataset.uploadKey === storeKey; });
+  const n = it && it.querySelector('.leistung-name');
+  return n ? (n.value || '').trim() : '';
+}
+function obChip(previewId, storeKey, m) {
   const p = document.getElementById(previewId);
   if (!p) return;
-  clean.forEach(function(f) {
-    const c = document.createElement('div');
-    c.className = 'preview-chip';
-    const s = f.size > 1048576 ? (f.size / 1048576).toFixed(1) + 'MB' : Math.round(f.size / 1024) + 'KB';
-    c.innerHTML = '<span>' + (f.name.length > 22 ? f.name.slice(0,20) + '…' : f.name) + '</span>' +
-      '<span style="color:var(--muted);font-size:13px">' + s + '</span>' +
-      '<span class="chip-remove">×</span>';
-    c.querySelector('.chip-remove').addEventListener('click', function() { removeStoredFile(storeKey, f); c.remove(); });
-    p.appendChild(c);
+  const c = document.createElement('div');
+  c.className = 'preview-chip';
+  const s = m.size > 1048576 ? (m.size / 1048576).toFixed(1) + 'MB' : Math.round(m.size / 1024) + 'KB';
+  c.innerHTML = '<span></span><span style="color:var(--muted);font-size:13px">' + s + '</span><span class="chip-remove">×</span>';
+  c.firstChild.textContent = m.name.length > 22 ? m.name.slice(0,20) + '…' : m.name;
+  c.querySelector('.chip-remove').addEventListener('click', function() { removeStoredFile(storeKey, m); c.remove(); });
+  p.appendChild(c);
+}
+function handleFiles(files, previewId, storeKey) {
+  // Ordner-Einträge & leere Dateien rausfiltern (0-Byte-Uploads lassen Drive mit 400 scheitern); doppelte kommen nicht rein
+  const clean = [...files].filter(function(f) { return f.size > 0; });
+  const neu = OBH.hinzu(clean, storeKey, { leistung: obLeistungsName(storeKey) });
+  storeFiles(neu, storeKey);
+  neu.forEach(function(m) { obChip(previewId, storeKey, m); });
+}
+// Nach Neuladen: gespeicherte Auswahl wieder an ihre Stelle (Leistung über den Namen, nicht über die Nummer).
+function obLeistungFuer(m) {
+  const items = [...document.querySelectorAll('.leistung-item')];
+  const want = ((m.info && m.info.leistung) || '').trim().toLowerCase();
+  let it = want && items.find(function(x) { const n = x.querySelector('.leistung-name'); return n && n.value.trim().toLowerCase() === want; });
+  if (!it && !want) it = items.find(function(x) { return x.dataset.uploadKey === m.gruppe; });
+  if (!it) {
+    it = items.find(function(x) { const n = x.querySelector('.leistung-name'); return n && !n.value.trim() && !(fileStore[x.dataset.uploadKey] || []).length; });
+    if (!it) { addLeistung(); const all = document.querySelectorAll('.leistung-item'); it = all[all.length - 1]; }
+    const n = it.querySelector('.leistung-name'); if (n && want) { n.value = m.info.leistung; saveDraft(); }
+  }
+  return it;
+}
+let obGeladen = null;
+function obWiederherstellen() {
+  if (obGeladen) return obGeladen;
+  obGeladen = OBH.bereit().then(function(alle) {
+    alle.forEach(function(m) {
+      if (m.status === 'fertig') return;
+      let key = m.gruppe, pid = OB_VORSCHAU[key];
+      if (/^leistung_/.test(key)) {
+        const it = obLeistungFuer(m);
+        key = it.dataset.uploadKey; pid = 'lp-' + it.id.replace('leistung-', '');
+        if (key !== m.gruppe) OBH.setze(m, { gruppe: key, k: key + m.k.slice(m.k.indexOf('|')) });
+      }
+      if (Object.values(fileStore).some(function(a) { return a && a.indexOf(m) > -1; })) return;   // vor dem Laden schon gewählt
+      storeFiles([m], key); obChip(pid, key, m);
+    });
+    if (OBH.verloren.length) {
+      const box = document.createElement('div');
+      box.className = 'hinweis-box'; box.style.marginBottom = '18px';
+      box.textContent = (OBH.verloren.length === 1 ? 'Eine Datei war' : OBH.verloren.length + ' Dateien waren') + ' beim Schließen noch nicht gesichert. Bitte nur diese nochmal auswählen: ' + OBH.verloren.slice(0, 6).map(function(x) { return x.name; }).join(', ') + (OBH.verloren.length > 6 ? ' …' : '');
+      const ziel = document.querySelector('#step-leistungen .card-body') || document.querySelector('.card-body');
+      if (ziel) ziel.insertBefore(box, ziel.firstChild);
+    }
+    obFortsetzen();
   });
+  return obGeladen;
 }
 function dragOver(e, el) { e.preventDefault(); el.classList.add('drag-over'); }
 function dragLeave(el) { el.classList.remove('drag-over'); }
@@ -832,27 +896,34 @@ function setStepStatus(step, status) {
   const icons = { active: '●', done: '✓', error: '✗', pending: '○' };
   step.el.querySelector('.step-icon').textContent = icons[status] || '○';
 }
-const CHUNK_SIZE = 5 * 1024 * 1024;
-async function uploadOneFile(file, folderId, si, idx, total) {
-  document.getElementById('stepsub-' + si).textContent = file.name.length > 30 ? file.name.slice(0,28) + '…' : file.name;
-  const startR = await fetch(API_BASE + '/start-upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileName: file.name, mimeType: file.type || 'application/octet-stream', folderId, totalSize: file.size }) });
-  const { sessionUrl, error } = await startR.json();
-  if (error) throw new Error(error);
-  const chunks = Math.ceil(file.size / CHUNK_SIZE) || 1;
-  for (let c = 0; c < chunks; c++) {
-    const start = c * CHUNK_SIZE; const end = Math.min(start + CHUNK_SIZE, file.size);
-    document.getElementById('stepprog-' + si).textContent = idx + '/' + total + ' · ' + Math.round((end / file.size) * 100) + '%';
-    const fd = new FormData();
-    fd.append('chunk', file.slice(start, end), file.name);
-    fd.append('sessionUrl', sessionUrl); fd.append('byteStart', start);
-    fd.append('byteEnd', end - 1); fd.append('totalSize', file.size);
-    const r = await fetch(API_BASE + '/upload-chunk', { method: 'POST', body: fd });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Chunk upload failed'); }
-  }
+// Upload über hochladen-kern.js: Sitzung beim Worker (mit Origin), Stücke direkt an Google, Stand-Abfrage nach Abbruch.
+function obStart(m) {
+  return fetch(API_BASE + '/start-upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileName: m.name, mimeType: m.mime, folderId: m.ziel, totalSize: m.size }) })
+    .then(function(r) { return r.json(); }).then(function(j) { if (!j.sessionUrl) throw { weich: true, grund: j.error || 'Sitzung' }; return j.sessionUrl; });
 }
-async function uploadFiles(files, folderId, si) {
-  for (let i = 0; i < files.length; i++) { await uploadOneFile(files[i], folderId, si, i + 1, files.length); }
-  document.getElementById('stepprog-' + si).textContent = '';
+function obStand(m) {
+  return fetch(API_BASE + '/upload-stand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionUrl: m.url, totalSize: m.size }) }).then(function(r) { return r.ok ? r.json() : fetch('https://hwm-hochladen.handwerksmanufaktur.workers.dev/api/stand-offen', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ upload: m.url, size: m.size }) }).then(function(r2) { return r2.ok ? r2.json() : {}; }); });
+}
+// Umweg über den Worker, falls Google den Direkt-Upload abweist (bleibt als Sicherheitsnetz).
+function obUmweg(m, start, ende) {
+  const fd = new FormData();
+  fd.append('chunk', m.datei.slice(start, ende), m.name); fd.append('sessionUrl', m.url);
+  fd.append('byteStart', start); fd.append('byteEnd', ende - 1); fd.append('totalSize', m.size);
+  return fetch(API_BASE + '/upload-chunk', { method: 'POST', body: fd }).then(function(r) {
+    if (!r.ok) return { status: 503 };
+    return r.json().then(function(j) { return { status: j.done ? 200 : 308 }; });
+  });
+}
+function obFortschritt(st) {
+  if (st.speicherFehler && !document.getElementById('obSpeicherWarn')) {
+    const w = document.createElement('div'); w.id = 'obSpeicherWarn'; w.className = 'hinweis-box'; w.style.margin = '0 auto 16px'; w.textContent = HWMHoch.speicherHinweis;
+    const z = document.getElementById('wizardWrap'); if (z) z.insertBefore(w, z.firstChild);
+  }
+  const box = document.getElementById('obFort');
+  if (!box || box.hidden) return;
+  HWMHoch.liste(document.getElementById('obListe'), OBH, function(m) { return !!m.ziel; });
+  document.getElementById('obBalken').style.width = st.prozent + '%';
+  document.getElementById('obZeile').textContent = HWMHoch.zeile(st);
 }
 
 // === COLLECT DATA ===
@@ -997,18 +1068,83 @@ const API_BASE = 'https://handwerksmanufaktur-onboarding.handwerksmanufaktur.wor
 let createdFolders = null;
 let uploadErrors = [];
 
-async function safeUpload(label, files, folderId) {
-  if (!files || !files.length || !folderId) return;
-  const s = addStep(label);
-  setStepStatus(s, 'active');
-  let failed = 0;
-  for (let i = 0; i < files.length; i++) {
-    try { await uploadOneFile(files[i], folderId, s.idx, i + 1, files.length); }
-    catch (e) { console.error('Upload failed:', label, files[i].name, e); failed++; uploadErrors.push(label + ': ' + files[i].name); }
+function obOrdnerGespeichert() { try { return JSON.parse(localStorage.getItem(OB_ORDNER_KEY) || 'null'); } catch (e) { return null; } }
+// Dateien hochladen, deren Ziel feststeht (nach dem Absenden). Läuft auch nach Neuladen von selbst weiter.
+// Jeder Datei ihren Drive-Ordner geben, beim Absenden UND beim Fortsetzen (Abbruch zwischen Ordner und Zielvergabe).
+function obZieleSetzen(info) {
+  const f = info.folderIds || {};
+  const ziel = { logo: [f.logo, 'Logo'], inhaberfoto: [f.inhaberfoto, 'Inhaberfoto'], teamfotos: [f.teamfotos, 'Teamfotos'], einwilligungen: [f.sonstiges, 'Einwilligungen'] };
+  [...document.querySelectorAll('.leistung-item')].forEach(function(el, i) {
+    const n = el.querySelector('.leistung-name');
+    ziel[el.dataset.uploadKey] = [f['leistung_' + i] || f.sonstiges, ((n && n.value) || '').trim() || 'Leistung'];
+  });
+  return Promise.all(OBH.alles().filter(function(m) { return m.status !== 'fertig' && !m.ziel; }).map(function(m) {
+    const z = ziel[m.gruppe] || [f.sonstiges, (m.info && m.info.leistung) || 'Sonstiges'];
+    return OBH.setze(m, { ziel: z[0], zielName: m.zielName || z[1] });
+  }));
+}
+let obLaedt = false;
+async function obHochladen(info) {
+  const overlay = document.getElementById('uploadOverlay');
+  overlay.classList.add('visible');
+  const fort = document.getElementById('obFort');
+  obLaedt = true;
+  document.getElementById('obNochmal').style.display = 'none';
+  await obZieleSetzen(info);
+  const offen = OBH.offen().filter(function(m) { return m.ziel; });
+  if (offen.length || OBH.alles().some(function(m) { return m.status === 'fehler'; })) { fort.hidden = false; obFortschritt(OBH.stand()); }
+  const erg = await OBH.los(function(m) { return !!m.ziel; });
+  obLaedt = false;
+  uploadErrors = erg.fehler.map(function(m) { return m.name; }).concat(OBH.verloren.map(function(x) { return x.name; }));
+  const je = {};
+  erg.fertig.forEach(function(m) { const n = m.zielName || 'Sonstiges'; je[n] = (je[n] || 0) + 1; });
+  if (erg.fertig.length || erg.fehler.length) {
+    fetch(API_BASE + '/upload-fertig', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ firmaName: info.firmaName, je: je, fehler: uploadErrors, drive: info.driveLink }) }).catch(function() {});
   }
-  document.getElementById('stepprog-' + s.idx).textContent = '';
-  document.getElementById('stepsub-' + s.idx).textContent = failed ? failed + ' Datei(en) übersprungen' : '';
-  setStepStatus(s, failed === files.length ? 'error' : 'done');
+  if (erg.fehler.length) {
+    // Daten sind angekommen, nur einzelne Dateien nicht: Die bleiben im Gerätespeicher, ein Tipp schickt sie nochmal.
+    fort.hidden = false; obFortschritt(OBH.stand());
+    document.getElementById('obZeile').textContent = erg.fehler.length + ' Datei(en) gingen noch nicht durch. Einfach nochmal senden, nichts neu auswählen.';
+    document.getElementById('obNochmal').style.display = 'inline-block';
+    return;
+  }
+  overlay.classList.remove('visible');
+  fort.hidden = true;
+  obErfolg(info);
+}
+function obErfolg(info) {
+  clearDraft();
+  OBH.leeren();
+  try { localStorage.removeItem(OB_ORDNER_KEY); localStorage.removeItem('hwm_wd_abgabe_v1'); } catch (e) {}
+  document.getElementById('wizardWrap').style.display = 'none';
+  document.querySelector('.wizard-nav').style.display = 'none';
+  document.querySelector('.step-dots').style.display = 'none';
+  document.querySelector('.motiv-wrap').style.display = 'none';
+  const ok = document.getElementById('successScreen');
+  if (uploadErrors.length) {
+    const note = document.createElement('p');
+    note.className = 'ob-nach';
+    note.textContent = 'Hinweis: ' + uploadErrors.length + ' Datei(en) konnten nicht hochgeladen werden (' + uploadErrors.slice(0, 3).join(', ') + (uploadErrors.length > 3 ? ', …' : '') + '). Eure Daten sind angekommen, diese Dateien einfach über den Link unten nachreichen.';
+    ok.appendChild(note);
+  }
+  if (info && info.nachreichen) {
+    const p = document.createElement('p');
+    p.className = 'ob-nach';
+    p.innerHTML = '<b>Später noch Fotos gefunden?</b> Einfach hier nachreichen, ohne Anmeldung: <a target="_blank" rel="noopener"></a>';
+    const a = p.querySelector('a'); a.href = info.nachreichen; a.textContent = info.nachreichen.replace('https://', '');
+    ok.appendChild(p);
+  }
+  ok.classList.add('visible');
+}
+// Beim Öffnen: wurde schon abgesendet, aber der Upload ist abgebrochen (Standby, Akku, Rausgeflogen)? Dann sofort weiter.
+function obFortsetzen(nochmal) {
+  const info = obOrdnerGespeichert();
+  if (!info || !info.folderIds) return;
+  if (obLaedt && !nochmal) return;
+  createdFolders = info.folderIds;
+  const w = document.getElementById('uxWillkommen'); if (w) w.classList.remove('offen');
+  obHochladen(info);
 }
 
 async function submitForm() {
@@ -1016,6 +1152,7 @@ async function submitForm() {
   if (!firmaName) { currentIdx = 0; showStep(0); setTimeout(function(){ var f = document.getElementById('firmaName'); f.focus(); f.classList.add('feld-fehlt'); }, 350); alert('Bitte tragt noch euren Firmennamen ein — ohne ihn können wir den Drive-Ordner nicht anlegen.'); return; }
   if (!dsgvoChecked) { alert('Bitte stimmt zuerst der Datenschutzerklärung zu.'); return; }
   if (!bildrechteChecked) { alert('Bitte bestätigt noch die Erklärung zu Bildrechten und Referenznutzung.'); return; }
+  await obWiederherstellen();
   const leistungItems = [...document.querySelectorAll('.leistung-item')].map(function(el) {
     const nameEl = el.querySelector('.leistung-name');
     return { name: (nameEl && nameEl.value ? nameEl.value : '').trim() || 'Leistung', key: el.dataset.uploadKey };
@@ -1027,46 +1164,33 @@ async function submitForm() {
   document.getElementById('uploadSteps').innerHTML = '';
   document.getElementById('uploadOverlay').classList.add('visible');
   try {
-    if (!createdFolders) {
+    let info = obOrdnerGespeichert();
+    if (!createdFolders && !(info && info.folderIds)) {
       const s1 = addStep('Ordnerstruktur wird erstellt');
       setStepStatus(s1, 'active');
-      const r = await fetch(API_BASE + '/create-folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firmaName, leistungen, serviceType: 'webdesign', formData: collectFormData(), missing: collectMissing(leistungen), clientV: 6 }) });
-      const { folderIds, error } = await r.json();
-      if (error) throw new Error(error);
-      createdFolders = folderIds;
+      // Feste Abgabe-ID: geht die Antwort unterwegs verloren und es wird nochmal gesendet, legt der Server nichts doppelt an.
+      let abgabeId = null; try { abgabeId = localStorage.getItem('hwm_wd_abgabe_v1'); if (!abgabeId) { abgabeId = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem('hwm_wd_abgabe_v1', abgabeId); } } catch (e) {}
+      const r = await fetch(API_BASE + '/create-folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firmaName, leistungen, serviceType: 'webdesign', formData: collectFormData(), missing: collectMissing(leistungen), clientV: 7, abgabeId: abgabeId }) });
+      const j = await r.json();
+      if (j.error) throw new Error(j.error);
+      info = { firmaName: firmaName, folderIds: j.folderIds, driveLink: j.driveLink, nachreichen: j.nachreichen || null, t: Date.now() };
+      // Ab hier steht das Onboarding. Ordner merken: ein zweites Absenden/Neuladen legt NIE einen zweiten Satz an.
+      try { localStorage.setItem(OB_ORDNER_KEY, JSON.stringify(info)); } catch (e) {}
       setStepStatus(s1, 'done');
     }
-    const folderIds = createdFolders;
-    await safeUpload('Logo', fileStore.logo, folderIds.logo);
-    await safeUpload('Inhaberfoto', fileStore.inhaberfoto, folderIds.inhaberfoto);
-    await safeUpload('Teamfotos', fileStore.teamfotos, folderIds.teamfotos);
-    await safeUpload('Einwilligungen', fileStore.einwilligungen, folderIds.sonstiges);
-    for (let i = 0; i < leistungItems.length; i++) {
-      await safeUpload(leistungItems[i].name, fileStore[leistungItems[i].key], folderIds['leistung_' + i]);
-    }
-    document.getElementById('uploadOverlay').classList.remove('visible');
-    clearDraft();
-    document.getElementById('wizardWrap').style.display = 'none';
-    document.querySelector('.wizard-nav').style.display = 'none';
-    document.querySelector('.step-dots').style.display = 'none';
-    document.querySelector('.motiv-wrap').style.display = 'none';
-    if (uploadErrors.length) {
-      const note = document.createElement('p');
-      note.style.cssText = 'color:var(--muted);font-size:13px;line-height:1.7;max-width:440px;margin-top:14px';
-      note.textContent = 'Hinweis: ' + uploadErrors.length + ' Foto(s) konnten nicht hochgeladen werden (' + uploadErrors.slice(0, 3).join(', ') + (uploadErrors.length > 3 ? ', …' : '') + '). Kein Problem — eure Daten sind angekommen, die Fotos könnt ihr einfach später in der Google Drive nachreichen.';
-      document.getElementById('successScreen').appendChild(note);
-    }
-    document.getElementById('successScreen').classList.add('visible');
+    info = info || obOrdnerGespeichert() || { firmaName: firmaName, folderIds: createdFolders };
+    createdFolders = info.folderIds;
+    await obHochladen(info);
   } catch(err) {
     console.error(err);
     document.getElementById('uploadOverlay').classList.remove('visible');
     document.getElementById('btnNext').disabled = false;
-    alert(err && err.message && err.message.length > 20 ? err.message : 'Es gab ein technisches Problem beim Übertragen. Bitte einfach nochmal auf Absenden klicken — bereits übertragene Daten bleiben erhalten.');
+    alert(err && err.message && err.message.length > 20 ? err.message : 'Es gab ein technisches Problem beim Übertragen. Bitte einfach nochmal auf Absenden klicken — eure Angaben und Fotos bleiben erhalten.');
   }
 }
 
 // === INIT ===
-window.addEventListener('load', loadDraft);
+window.addEventListener('load', function() { loadDraft(); setTimeout(obWiederherstellen, 700); });
 showStep(0);
 
 window.__lebt = true;
