@@ -53,7 +53,7 @@ STELLEN = [
     },
     {
         "id": "account", "funnel": "https://jobs.handwerksmanufaktur.digital/account-manager", "bereich": "Fulfillment", "titel": "Account Manager / Media Buyer (m/w/d)", "kurz": "Account Manager",
-        "fakten": ["Remote", "Vollzeit", "ab sofort"],
+        "fakten": ["Remote", "Teilzeit, Vollzeit möglich", "ab sofort"],
         "satz": "Du betreust unsere Kunden und sorgst dafür, dass ihre Anzeigen Anfragen und Bewerber bringen.",
         "aufgaben": ["Du betreust Handwerksbetriebe, deren Anzeigen bei uns laufen, für neue Kunden oder neue Mitarbeiter.",
                      "Du setzt Kampagnen im Meta-Werbeanzeigenmanager auf, testest Anzeigen und hältst die Kosten je Anfrage im Blick.",
@@ -66,7 +66,7 @@ STELLEN = [
         "bekommen": ["Feste Vergütung, die Höhe klären wir im Gespräch.",
                      "Kampagnen mit belegten Ergebnissen, etwa 37 Bad-Anfragen für einen Betrieb oder eine Stelle in 18 Tagen besetzt.",
                      "Reports, Anfrage-Mails und Auswertungen laufen automatisch. Du kümmerst dich um das, was zählt."],
-        "jp_typ": "FULL_TIME",
+        "jp_typ": ["PART_TIME", "FULL_TIME"],
     },
     {
         "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/backoffice", "bereich": "Backoffice", "titel": "Backoffice & Administration (m/w/d)", "kurz": "Backoffice",
