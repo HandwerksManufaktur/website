@@ -665,7 +665,7 @@
     el.innerHTML = html;
   };
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  Hoch.speicherHinweis = 'Achtung: Dieser Browser kann die Fotos nicht zwischenspeichern (z. B. privater Modus). Bitte die Seite bis zum Ende offen lassen.';
+  Hoch.speicherHinweis = 'Bitte die Seite offen lassen, bis alles hochgeladen ist.';
   Hoch.mb = function (b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : b >= 1048576 ? Math.round(b / 1048576) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
   Hoch.rest = function (s) { if (s == null) return ''; if (s < 50) return 'gleich fertig'; var mi = Math.round(s / 60); return 'noch ca. ' + (mi <= 1 ? '1 Minute' : mi + ' Minuten'); };
   // Text für den Fortschritt, gleich in Formular und Hochladen-Seite.
