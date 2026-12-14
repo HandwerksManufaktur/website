@@ -1162,7 +1162,7 @@ function obErfolg(info) {
   if (info && info.nachreichen) {
     const p = document.createElement('p');
     p.className = 'ob-nach';
-    p.innerHTML = '<b>Später noch Fotos gefunden?</b> Einfach hier nachreichen, ohne Anmeldung: <a target="_blank" rel="noopener"></a>';
+    p.innerHTML = '<b>Später noch Fotos gefunden?</b> Hier nachreichen: <a target="_blank" rel="noopener"></a>';
     const a = p.querySelector('a'); a.href = info.nachreichen; a.textContent = info.nachreichen.replace('https://', '');
     ok.appendChild(p);
   }
