@@ -30,7 +30,7 @@ MAIL = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"
 
 TITEL = "Jobs bei der HandwerksManufaktur: Karriere im Vertrieb, 100 % remote"
 BESCHR = ("Wir suchen Verstärkung: Opener im Vertrieb, Account Manager / Media Buyer und Backoffice. "
-          "100 % remote, Bewerbung in zwei Minuten ohne Lebenslauf.")
+          "100 % remote, Bewerbung in zwei Minuten, Lebenslauf per WhatsApp.")
 
 # ── Die drei Stellen ───────────────────────────────────────────────────────────────────────────────
 STELLEN = [
@@ -116,7 +116,7 @@ IC_WACHSEN = '<path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/>'
 IC_INHABER = '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'
 IC_KI = '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M9 11v2M15 11v2M12 3v3"/>'
 ABLAUF = [
-    ("Schnellbewerbung", "Zwei Minuten, ohne Anschreiben und Lebenslauf."),
+    ("Schnellbewerbung", "Zwei Minuten, Lebenslauf per WhatsApp."),
     ("Kurzer Anruf", "Noah ruft dich an, damit ihr euch kennenlernt."),
     ("Video-Gespräch", "Wir gehen die Stelle im Detail durch, du stellst deine Fragen."),
     ("Probephase und Start", "Du legst los, und nach der Probephase entscheiden wir beide."),
@@ -125,7 +125,7 @@ FRAGEN = [
     ("Brauche ich Erfahrung?", "Für die Opener-Stelle nicht, du wirst eingearbeitet. Im Account Management hilft Erfahrung mit Meta-Ads, im Backoffice Erfahrung im Büro."),
     ("Wo arbeite ich?", "Remote. Deine Stunden planst du montags bis freitags zwischen 7 und 17 Uhr flexibel."),
     ("Wie wird bezahlt?", "Als Opener bekommst du ein Fixum plus Provision für jeden qualifizierten Termin und bei jedem Abschluss, nach oben nicht gedeckelt und zu 100 % ausgezahlt. Die beiden anderen Stellen haben eine feste Vergütung. Die Zahlen nennen wir dir im ersten Gespräch."),
-    ("Muss ich einen Lebenslauf schicken?", "Nein. Ein paar kurze Fragen im Formular reichen, den Rest klären wir am Telefon."),
+    ("Muss ich einen Lebenslauf schicken?", "Ja, nach deiner Bewerbung per WhatsApp, zusammen mit einer kurzen Sprachnachricht oder einem Video. Ein Anschreiben brauchst du nicht."),
     ("Was passiert nach dem Absenden?", "Noah meldet sich bei dir am Telefon oder per Mail."),
 ]
 
@@ -195,7 +195,7 @@ def main_html():
 <section class="sek band auf-dunkel kr-vorteile-sek"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Was wir bieten</span><h2>Deine Vorteile bei uns.</h2></div><div class="kr-bieten">{bieten}</div></div></section>
 {vergleich}
 {wen}
-<section class="sek kr-stellen-sek" id="stellen"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Offene Stellen</span><h2>Hier steigst du ein.</h2><p class="lead">Lebenslauf ist uns egal. Wichtig ist, dass du Gas gibst.</p></div><div class="kr-stellen">{stellen}</div><p class="kr-initiativ reveal">Nichts Passendes dabei, aber du hast richtig Bock? Dann bewirb dich einfach initiativ. <a href="#bewerben" data-stelle="initiativ">Initiativ bewerben {PFEIL}</a></p></div></section>
+<section class="sek kr-stellen-sek" id="stellen"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Offene Stellen</span><h2>Hier steigst du ein.</h2><p class="lead">Wichtig ist, dass du Gas gibst.</p></div><div class="kr-stellen">{stellen}</div><p class="kr-initiativ reveal">Nichts Passendes dabei, aber du hast richtig Bock? Dann bewirb dich einfach initiativ. <a href="#bewerben" data-stelle="initiativ">Initiativ bewerben {PFEIL}</a></p></div></section>
 <section class="sek grund kr-ablauf-sek" id="ablauf"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">So läuft die Bewerbung</span><h2>So kommst du zu uns.</h2></div><ol class="kr-ablauf">{ablauf}</ol></div></section>
 <section class="sek team-sek kr-team-sek" id="team"><div class="wrap"><div class="kopfzeile mitte reveal"><span class="kicker">Das Team</span><h2>Hier ist noch Platz.</h2></div><div class="kr-team"><article class="team-karte reveal"><div class="tk-bild"><img data-k='[[0.2928,0.0166,0.4037,0.4099]]' src="/static/assets/img/team/team-noah-gross.webp" alt="Noah" width="800" height="1000" loading="lazy" decoding="async"><div class="tk-name"><b>Noah</b><span>Inhaber</span></div></div><p>Arbeitet dich persönlich ein.</p></article><article class="team-karte reveal"><div class="tk-bild"><img data-k='[[0.2363,0.0431,0.2914,0.2959]]' src="/static/assets/img/team/team-robert-gross.webp" alt="Robert" width="800" height="1000" loading="lazy" decoding="async"><div class="tk-name"><b>Robert</b><span>Shooting &amp; Schnitt</span></div></div><p>Dreht bei den Betrieben vor Ort.</p></article>{du}</div></div></section>
 <section class="sek kr-bewerben-sek auf-dunkel" id="bewerben"><img class="kr-bhg" src="/static/assets/img/karriere/sonnenuntergang-1600.webp" alt="" loading="lazy" decoding="async"><div class="wrap"><div class="kr-bewerben"><div class="kr-btext reveal"><span class="kicker">Schnellbewerbung</span><h2>Bewirb dich in zwei Minuten.</h2><p class="lead">Ein paar kurze Fragen, dauert eine Minute.</p><p class="kr-direkt"><a href="tel:+4981947174990">{TEL} +49 8194 7174990</a><a href="mailto:info@handwerksmanufaktur.digital">{MAIL} info@handwerksmanufaktur.digital</a></p></div>
