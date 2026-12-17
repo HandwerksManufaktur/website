@@ -29,7 +29,7 @@ TEL = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 1
 MAIL = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 
 TITEL = "Jobs bei der HandwerksManufaktur: Karriere im Vertrieb, 100 % remote"
-BESCHR = ("Wir suchen Verstärkung: Opener im Vertrieb, Account Manager / Media Buyer und Backoffice. "
+BESCHR = ("Wir suchen Verstärkung: Opener im Vertrieb, Account Manager / Media Buyer und Operations Manager. "
           "100 % remote, Bewerbung in zwei Minuten, Lebenslauf per WhatsApp.")
 
 # ── Die drei Stellen ───────────────────────────────────────────────────────────────────────────────
@@ -69,14 +69,14 @@ STELLEN = [
         "jp_typ": ["PART_TIME", "FULL_TIME"],
     },
     {
-        "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/backoffice", "bereich": "Backoffice", "titel": "Backoffice & Administration (m/w/d)", "kurz": "Backoffice",
+        "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/backoffice", "bereich": "Operations", "titel": "Operations Manager (m/w/d)", "kurz": "Operations Manager",
         "fakten": ["Remote", "Teilzeit möglich", "ab sofort"],
-        "satz": "Du hältst uns den Rücken frei: Kundenakten, Termine und Rechnungen.",
-        "aufgaben": ["Du nimmst neue Kunden auf: Unterlagen, Zugänge und Termine für Drehtag und Kick-off.",
-                     "Du pflegst Kundenakten und CRM und behältst Termine und Fristen im Blick.",
-                     "Du bereitest Rechnungen vor, ordnest Belege und gleichst Zahlungen ab."],
+        "satz": "Du hältst unsere Abläufe am Laufen: Termine, Kunden und Dashboards.",
+        "aufgaben": ["Du bestätigst Termine und sorgst dafür, dass jeder Termin stattfindet.",
+                     "Du nimmst neue Kunden auf: Unterlagen, Zugänge und Termine für Drehtag und Kick-off.",
+                     "Du baust mit KI unsere Dashboards und hältst Abläufe, CRM und Rechnungen sauber."],
         "mitbringen": ["Du arbeitest gern ordentlich und vergisst nichts.",
-                       "Erfahrung im Büro oder in der Assistenz ist ein Plus.",
+                       "Erfahrung in Organisation oder Büro ist ein Plus.",
                        "Du kommst mit Google Workspace, Tabellen und neuen Programmen schnell klar.",
                        "Sehr gutes Deutsch."],
         "bekommen": ["Feste Vergütung, die Höhe klären wir im Gespräch.",
@@ -122,7 +122,7 @@ ABLAUF = [
     ("Probephase und Start", "Du legst los, und nach der Probephase entscheiden wir beide."),
 ]
 FRAGEN = [
-    ("Brauche ich Erfahrung?", "Für die Opener-Stelle nicht, du wirst eingearbeitet. Im Account Management hilft Erfahrung mit Meta-Ads, im Backoffice Erfahrung im Büro."),
+    ("Brauche ich Erfahrung?", "Für die Opener-Stelle nicht, du wirst eingearbeitet. Im Account Management hilft Erfahrung mit Meta-Ads, als Operations Manager Erfahrung in Organisation und Büro."),
     ("Wo arbeite ich?", "Remote. Deine Stunden planst du montags bis freitags zwischen 7 und 17 Uhr flexibel."),
     ("Wie wird bezahlt?", "Als Opener bekommst du ein Fixum plus Provision für jeden qualifizierten Termin und bei jedem Abschluss, nach oben nicht gedeckelt und zu 100 % ausgezahlt. Die beiden anderen Stellen haben eine feste Vergütung. Die Zahlen nennen wir dir im ersten Gespräch."),
     ("Muss ich einen Lebenslauf schicken?", "Ja, nach deiner Bewerbung per WhatsApp, zusammen mit einer kurzen Sprachnachricht oder einem Video. Ein Anschreiben brauchst du nicht."),
