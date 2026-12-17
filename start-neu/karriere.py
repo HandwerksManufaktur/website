@@ -74,7 +74,7 @@ STELLEN = [
         "satz": "Du bist unser Allrounder im Tagesgeschäft und packst überall mit an.",
         "aufgaben": ["Du unterstützt uns im Tagesgeschäft, überall wo du gerade gebraucht wirst.",
                      "Du hilfst bei Planung und Organisation und hältst uns den Rücken frei.",
-                     "Jeden Tag ist etwas anderes dabei, und du sorgst dafür, dass nichts liegen bleibt."],
+                     "Du übernimmst feste, wiederkehrende Aufgaben und immer wieder auch Sonderaufgaben."],
         "mitbringen": ["Du arbeitest gern ordentlich und vergisst nichts.",
                        "Erfahrung in Organisation oder Büro ist ein Plus.",
                        "Du kommst mit Google Workspace, Tabellen und neuen Programmen schnell klar.",
