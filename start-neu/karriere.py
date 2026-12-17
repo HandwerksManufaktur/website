@@ -69,7 +69,7 @@ STELLEN = [
         "jp_typ": ["PART_TIME", "FULL_TIME"],
     },
     {
-        "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/backoffice", "bereich": "Operations", "titel": "Operations Manager (m/w/d)", "kurz": "Operations Manager",
+        "id": "backoffice", "funnel": "https://jobs.handwerksmanufaktur.digital/operations-manager", "bereich": "Operations", "titel": "Operations Manager (m/w/d)", "kurz": "Operations Manager",
         "fakten": ["Remote", "Teilzeit möglich", "ab sofort"],
         "satz": "Du bist unser Allrounder im Tagesgeschäft und packst überall mit an.",
         "aufgaben": ["Du unterstützt uns im Tagesgeschäft, überall wo du gerade gebraucht wirst.",
