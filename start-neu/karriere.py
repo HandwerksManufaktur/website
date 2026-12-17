@@ -8,6 +8,10 @@ Inhalte der Opener-Stelle aus dem eigenen Bewerber-Funnel (firma/sales-funnel/ad
 Kopf, Menü und Fuß kommen aus ueber-uns/index.html, damit sie nie auseinanderlaufen. Die Knöpfe der drei Stellen führen seit 13.12.2026 auf die Perspective-Funnels
 (jobs.handwerksmanufaktur.digital, wie die SHK-Seite); nur die Initiativ-Bewerbung geht wie das
 Kontaktformular über Web3Forms an info@ (Betreff „Neue Bewerbung: <Stelle>“).
+🔴 Seit 18.12.2026 keine Bewerbung mehr per Mail (Noah: „ich will die Bewerbung nicht extra kriegen … direkt im Funnel“):
+Schnellbewerbung und Initiativ-Formular sind raus, jeder Bewerben-Knopf führt in den Funnel der Stelle, mit UTM
+(utm_source=website, utm_medium=gewerke-jobs, utm_content=stellenkarte|schnellbewerbung). In Perspective steht die
+Herkunft am Kontakt unter UTM; Bewerber aus den Anzeigen haben utm_source fb/ig.
 
 Aufruf: /Users/noahs/CEO-GPT/.venv/bin/python firma/website/start-neu/karriere.py
 """
@@ -87,6 +91,11 @@ STELLEN = [
 ]
 
 
+def funnel_link(s, wo):
+    """Funnel-Adresse mit Herkunft, damit Perspective „über die Website“ am Kontakt zeigt (Noah, 18.12.2026)."""
+    return f'{s["funnel"]}?utm_source=website&amp;utm_medium=gewerke-jobs&amp;utm_campaign=bewerbung&amp;utm_content={wo}'
+
+
 def liste(punkte):
     return "<ul>" + "".join(f"<li>{HAKEN}<span>{p}</span></li>" for p in punkte) + "</ul>"
 
@@ -101,7 +110,7 @@ def stelle(i, s):
             f'<div><h4>Deine Aufgaben</h4>{liste(s["aufgaben"])}</div>'
             f'<div><h4>Das bringst du mit</h4>{liste(s["mitbringen"])}</div>'
             f'<div><h4>Das bekommst du</h4>{liste(s["bekommen"])}</div></div>'
-            f'<a class="btn btn-bronze" href="{s["funnel"]}" target="_blank" rel="noopener">Als {s["kurz"]} bewerben {PFEIL}</a></div></details>')
+            f'<a class="btn btn-bronze" href="{funnel_link(s, 'stellenkarte')}" target="_blank" rel="noopener">Als {s["kurz"]} bewerben {PFEIL}</a></div></details>')
 
 
 WERTE = [
@@ -187,30 +196,19 @@ def main_html():
            f'<div class="knopfzeile"><a class="btn btn-bronze" href="#stellen">Offene Stellen ansehen {PFEIL}</a></div></div>'
            '<div class="bild reveal auf"><img src="/static/assets/img/karriere/a-wen-1400.webp" alt="Noah und ein Kollege lachen beim gemeinsamen Arbeiten" loading="lazy" style="object-position:50% 40%"></div></div></div></section>')
     fragen = "".join(f'<details{" open" if i == 0 else ""}><summary>{q}{PLUS}</summary><p>{a}</p></details>' for i, (q, a) in enumerate(FRAGEN))
-    wahl = "".join(f'<label class="kq-opt"><input type="radio" name="stelle" value="{s["titel"]}" data-id="{s["id"]}"><span>{s["kurz"]}</span></label>'
-                   for s in STELLEN) + '<label class="kq-opt"><input type="radio" name="stelle" value="Initiativbewerbung" data-id="initiativ"><span>Initiativ</span></label>'
+    wahl = "".join(f'<a class="kq-opt" href="{funnel_link(s, "schnellbewerbung")}" target="_blank" rel="noopener"><span>{s["kurz"]}</span></a>' for s in STELLEN)
     return f'''<main id="inhalt"><section class="hero-klein hk-neu hk-karriere"><div class="hk-film" aria-hidden="true"><div class="hk-lage an hk-einzel"><video class="hk-desk" muted loop playsinline preload="none" data-hand data-src="/static/assets/vid/karriere/hero-d.mp4" poster="/static/assets/vid/karriere/hero-d.jpg"></video><video class="hk-mobil" muted loop playsinline preload="none" data-hand data-src="/static/assets/vid/karriere/hero-m.mp4" poster="/static/assets/vid/karriere/hero-m.jpg"></video></div></div><button class="pause" aria-label="Video anhalten"><svg class="zu" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="an" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></button>
 <div class="wrap"><nav class="brot" aria-label="Pfad"><a href="/">Start</a><span>›</span><span>Jobs</span></nav><span class="kicker">Jobs</span><h1>Arbeite von überall. Fürs Handwerk.</h1><p class="lead">Wir bauen ein Team mit Leuten auf, die richtig Gas geben, frei arbeiten wollen und Bock haben, über sich hinauszuwachsen.</p><div class="knopfzeile"><a class="btn btn-bronze" href="#stellen">Offene Stellen ansehen {PFEIL}</a><a class="btn btn-umriss" href="#kennenlernen">Lerne uns kennen</a></div><div class="hero-fakten"><span><span class="stern">★★★★★</span> <b>5,0</b> auf Google</span><span><b>150+</b> Betriebe</span><span><b>100 %</b> remote</span></div></div></section>
 {kennen}
 <section class="sek band auf-dunkel kr-vorteile-sek"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Was wir bieten</span><h2>Deine Vorteile bei uns.</h2></div><div class="kr-bieten">{bieten}</div></div></section>
 {vergleich}
 {wen}
-<section class="sek kr-stellen-sek" id="stellen"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Offene Stellen</span><h2>Hier steigst du ein.</h2><p class="lead">Wichtig ist, dass du Gas gibst.</p></div><div class="kr-stellen">{stellen}</div><p class="kr-initiativ reveal">Nichts Passendes dabei, aber du hast richtig Bock? Dann bewirb dich einfach initiativ. <a href="#bewerben" data-stelle="initiativ">Initiativ bewerben {PFEIL}</a></p></div></section>
+<section class="sek kr-stellen-sek" id="stellen"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">Offene Stellen</span><h2>Hier steigst du ein.</h2><p class="lead">Wichtig ist, dass du Gas gibst.</p></div><div class="kr-stellen">{stellen}</div><p class="kr-initiativ reveal">Nichts Passendes dabei, aber du hast richtig Bock? Ruf einfach an: <a href="tel:+4981947174990">+49 8194 7174990</a></p></div></section>
 <section class="sek grund kr-ablauf-sek" id="ablauf"><div class="wrap"><div class="kopfzeile reveal"><span class="kicker">So läuft die Bewerbung</span><h2>So kommst du zu uns.</h2></div><ol class="kr-ablauf">{ablauf}</ol></div></section>
 <section class="sek team-sek kr-team-sek" id="team"><div class="wrap"><div class="kopfzeile mitte reveal"><span class="kicker">Das Team</span><h2>Hier ist noch Platz.</h2></div><div class="kr-team"><article class="team-karte reveal"><div class="tk-bild"><img data-k='[[0.2928,0.0166,0.4037,0.4099]]' src="/static/assets/img/team/team-noah-gross.webp" alt="Noah" width="800" height="1000" loading="lazy" decoding="async"><div class="tk-name"><b>Noah</b><span>Inhaber</span></div></div><p>Arbeitet dich persönlich ein.</p></article><article class="team-karte reveal"><div class="tk-bild"><img data-k='[[0.2363,0.0431,0.2914,0.2959]]' src="/static/assets/img/team/team-robert-gross.webp" alt="Robert" width="800" height="1000" loading="lazy" decoding="async"><div class="tk-name"><b>Robert</b><span>Shooting &amp; Schnitt</span></div></div><p>Dreht bei den Betrieben vor Ort.</p></article>{du}</div></div></section>
-<section class="sek kr-bewerben-sek auf-dunkel" id="bewerben"><img class="kr-bhg" src="/static/assets/img/karriere/sonnenuntergang-1600.webp" alt="" loading="lazy" decoding="async"><div class="wrap"><div class="kr-bewerben"><div class="kr-btext reveal"><span class="kicker">Schnellbewerbung</span><h2>Bewirb dich in zwei Minuten.</h2><p class="lead">Ein paar kurze Fragen, dauert eine Minute.</p><p class="kr-direkt"><a href="tel:+4981947174990">{TEL} +49 8194 7174990</a><a href="mailto:info@handwerksmanufaktur.digital">{MAIL} info@handwerksmanufaktur.digital</a></p></div>
-<form class="kr-form kr-quiz reveal" action="#" method="post" novalidate><input type="hidden" name="access_key" value="9a4e6ba4-58e9-4782-8953-e53eed867640"><input type="hidden" name="subject" value="Neue Bewerbung über handwerksmanufaktur.digital"><input type="hidden" name="from_name" value="HWM-Seite · Bewerbung"><input type="checkbox" name="botcheck" class="rd-honig" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button type="button" class="kq-zurueck" hidden>{ZURUECK} Zurück</button>
-<fieldset class="kq-schritt an" data-k="stelle"><legend>Für welche Stelle willst du dich bewerben?</legend><div class="kq-wahl">{wahl}</div></fieldset>
-<fieldset class="kq-schritt" data-k="name" hidden><legend>Wie heißt du?</legend><div class="kq-zeile"><input type="text" name="name" autocomplete="name" placeholder="Vor- und Nachname"><button type="button" class="btn btn-bronze kq-weiter">Weiter {PFEIL}</button></div></fieldset>
-<fieldset class="kq-schritt" data-k="telefon" hidden><legend>Unter welcher Nummer erreichen wir dich?</legend><div class="kq-zeile"><input type="tel" name="telefon" autocomplete="tel" inputmode="tel" placeholder="z. B. 0170 1234567"><button type="button" class="btn btn-bronze kq-weiter">Weiter {PFEIL}</button></div></fieldset>
-<fieldset class="kq-schritt" data-k="email" hidden><legend>Und deine E-Mail-Adresse?</legend><div class="kq-zeile"><input type="email" name="email" autocomplete="email" inputmode="email" placeholder="name@beispiel.de"><button type="button" class="btn btn-bronze kq-weiter">Weiter {PFEIL}</button></div></fieldset>
-<fieldset class="kq-schritt" data-k="start" hidden><legend>Ab wann könntest du starten?</legend><div class="kq-wahl kq-drei"><label class="kq-opt"><input type="radio" name="start" value="Sofort"><span>Sofort</span></label><label class="kq-opt"><input type="radio" name="start" value="In 2–4 Wochen"><span>In 2–4 Wochen</span></label><label class="kq-opt"><input type="radio" name="start" value="In 1–3 Monaten"><span>In 1–3 Monaten</span></label></div></fieldset>
-<fieldset class="kq-schritt" data-k="aktuell" hidden><legend>Was machst du gerade beruflich?</legend><div class="kq-wahl"><label class="kq-opt"><input type="radio" name="aktuell" value="Angestellt"><span>Angestellt</span></label><label class="kq-opt"><input type="radio" name="aktuell" value="Selbstständig"><span>Selbstständig</span></label><label class="kq-opt"><input type="radio" name="aktuell" value="Studium oder Ausbildung"><span>Studium oder Ausbildung</span></label><label class="kq-opt"><input type="radio" name="aktuell" value="Gerade auf der Suche"><span>Gerade auf der Suche</span></label></div></fieldset>
-<div class="kq-fertig" hidden><b>Geschafft, danke!</b><span>Noah meldet sich persönlich bei dir.</span></div>
-<p class="kq-fehler" hidden></p>
-<div class="kq-fuss"><div class="kq-balken" aria-hidden="true"><i></i></div><span class="kq-stand">Fast geschafft</span></div>
-<p class="kr-ds">Mit dem Absenden nutzen wir deine Angaben nur für deine Bewerbung. Mehr in der <a href="/datenschutz/">Datenschutzerklärung</a>.</p></form></div></div></section>
+<section class="sek kr-bewerben-sek auf-dunkel" id="bewerben"><img class="kr-bhg" src="/static/assets/img/karriere/sonnenuntergang-1600.webp" alt="" loading="lazy" decoding="async"><div class="wrap"><div class="kr-bewerben"><div class="kr-btext reveal"><span class="kicker">Schnellbewerbung</span><h2>Bewirb dich in zwei Minuten.</h2><p class="lead">Stelle wählen, ein paar kurze Fragen beantworten, fertig.</p><p class="kr-direkt"><a href="tel:+4981947174990">{TEL} +49 8194 7174990</a><a href="mailto:info@handwerksmanufaktur.digital">{MAIL} info@handwerksmanufaktur.digital</a></p></div>
+<div class="kr-form kr-wahl-funnel reveal"><p class="kq-frage">Für welche Stelle willst du dich bewerben?</p><div class="kq-wahl kq-drei">{wahl}</div>
+<p class="kr-ds">Du landest direkt in der Bewerbung für die Stelle. Mehr in der <a href="/datenschutz/">Datenschutzerklärung</a>.</p></div></div></div></section>
 <section class="sek faq"><div class="wrap"><div class="zwei"><div class="links reveal"><span class="kicker">Häufige Fragen</span><h2>Was Bewerber oft fragen.</h2>
 <div class="anker"><p>Noch etwas offen? Ruf einfach an.</p><a class="btn btn-tinte" href="tel:+4981947174990">{TEL} +49 8194 7174990</a></div></div><div class="reveal">{fragen}</div></div></div></section></main>'''
 
@@ -368,35 +366,13 @@ STIL = """<style>
 @media (max-width:1100px){.kr-werte{grid-template-columns:repeat(2,minmax(0,1fr))}.kr-ablauf{grid-template-columns:repeat(2,minmax(0,1fr))}.kr-team{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1100px){.kr-vorteile{grid-template-columns:repeat(2,minmax(0,1fr))}.kr-vgross{min-height:440px}}@media (max-width:900px){.kr-spalten,.kr-vorteile{grid-template-columns:1fr}.kr-vgross{grid-column:auto;grid-row:auto;min-height:420px}.kr-bewerben{grid-template-columns:1fr}.kr-btext{position:static}.dsk-br{display:none}}
 @media (max-width:760px){.kr-stelle summary{grid-template-columns:1fr auto;align-items:start}.kr-nr{display:none}.kr-werte,.kr-ablauf{grid-template-columns:1fr}.kr-team{grid-template-columns:repeat(2,minmax(0,1fr))}.kr-zwei{grid-template-columns:1fr}.kr-senden{justify-self:stretch;justify-content:center}}
+.kq-frage{margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:800;letter-spacing:-.025em;line-height:1.2;color:var(--tinte)}
+a.kq-opt{text-decoration:none;color:var(--tinte)}a.kq-opt:hover span{background:var(--tinte);border-color:var(--tinte);color:var(--papier)}a.kq-opt:focus-visible span{outline:2px solid var(--bronze);outline-offset:2px}
 </style>"""
 
 SKRIPT = r"""<script>
 (()=>{const r=[...document.querySelectorAll('.kr-paar')];if(!r.length||!('IntersectionObserver' in window))return;r.forEach(x=>x.classList.add('anim'));
  const o=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('an');o.unobserve(x.target)}}),{threshold:.6,rootMargin:'0px 0px -8% 0px'});r.forEach(x=>o.observe(x))})();
-(()=>{const f=document.querySelector('.kr-quiz');if(!f)return;const $=(s,r=f)=>r.querySelector(s),$$=(s,r=f)=>[...r.querySelectorAll(s)];
-const schritte=$$('.kq-schritt'),zur=$('.kq-zurueck'),bal=$('.kq-balken i'),stand=$('.kq-stand'),fehler=$('.kq-fehler');let weg=[0];
-const idx=k=>schritte.findIndex(s=>s.dataset.k===k);
-const reihe=()=>['stelle','name','telefon','email','start','aktuell'];
-// Balken startet schon bei gut einem Drittel und wirkt weiter, als er ist
-const zeig=i=>{schritte.forEach((s,j)=>{s.hidden=j!==i;s.classList.toggle('an',j===i)});const r=reihe(),pos=r.indexOf(schritte[i].dataset.k);
- const anteil=0.38+0.6*(pos/(r.length-1));bal.style.transform=`scaleX(${anteil})`;stand.textContent=pos>=r.length-2?'Fast geschafft':pos===0?'Dauert nur eine Minute':'Gleich geschafft';
- zur.hidden=weg.length<2;fehler.hidden=true;const e=$('input:not([type=radio])',schritte[i]);if(e&&matchMedia('(pointer:fine)').matches)e.focus({preventScroll:true})};
-const weiter=()=>{const r=reihe(),k=schritte[weg[weg.length-1]].dataset.k,n=r[r.indexOf(k)+1];if(n){weg.push(idx(n));zeig(weg[weg.length-1])}else senden()};
-zur.addEventListener('click',()=>{if(weg.length>1){weg.pop();zeig(weg[weg.length-1])}});
-const telOk=v=>v.replace(/\D/g,'').length>=6&&/^[+()\d\s\/.-]+$/.test(v.trim()),mailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-const pruef=s=>{const e=$('input:not([type=radio])',s);if(!e)return true;const v=e.value.trim();const ok=e.name==='telefon'?telOk(v):e.name==='email'?mailOk(v):v.length>2;
- e.classList.toggle('fehlt',!ok);if(!ok){fehler.textContent=e.name==='telefon'?'Bitte eine Telefonnummer eintragen.':e.name==='email'?'Bitte eine gültige E-Mail-Adresse eintragen.':'Bitte deinen Namen eintragen.';fehler.hidden=false;e.focus()}return ok};
-$$('.kq-weiter').forEach(b=>b.addEventListener('click',()=>{if(pruef(b.closest('.kq-schritt')))weiter()}));
-$$('.kq-schritt input:not([type=radio])').forEach(e=>e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();if(pruef(e.closest('.kq-schritt')))weiter()}}));
-$$('.kq-opt input').forEach(r=>r.addEventListener('click',()=>{const s=r.closest('.kq-schritt');if(s.hidden)return;
- setTimeout(weiter,220)}));
-const waehle=id=>{const i=$(`input[name=stelle][data-id="${id}"]`);if(!i)return;i.checked=true;weg=[0];weiter()};
-document.querySelectorAll('[data-stelle]').forEach(a=>a.addEventListener('click',()=>waehle(a.dataset.stelle)));
-async function senden(){const st=$('input[name=stelle]:checked');stand.textContent='Wird gesendet …';const fd=new FormData(f);fd.set('subject','Neue Bewerbung: '+(st?st.value:''));fd.append('Seite',location.pathname);
- try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',body:fd});if(!r.ok)throw 0}catch(x){fehler.textContent='Das hat nicht geklappt. Ruf gern direkt an: +49 8194 7174990';fehler.hidden=false;stand.textContent='Fast geschafft';return}
- schritte.forEach(s=>s.hidden=true);zur.hidden=true;$('.kq-fertig').hidden=false;bal.style.transform='scaleX(1)';stand.textContent='Geschafft';
- document.dispatchEvent(new CustomEvent('hwm:bewerbung',{detail:{stelle:st&&st.dataset.id}}))}
-zeig(0);const h=location.hash.match(/^#bewerben-(\w+)/);if(h)waehle(h[1]);})();
 </script>"""
 
 
