@@ -521,6 +521,10 @@ async function handleInternMail(request, env) {
   const absenderOk = absenderDomain.toLowerCase() === 'handwerksmanufaktur.digital' || KUNDEN_ABSENDER_DOMAINS.includes(absenderDomain.toLowerCase());
   if (!absenderOk) return jsonResp({ error: 'Absender nicht erlaubt' }, 400);
   const liste = (x) => (Array.isArray(x) ? x : x ? [x] : []).map(String).slice(0, 10);
+  // Testadressen (@resend.dev) gehen nie an Resend: jede Mail zählt aufs Tageslimit (100/Tag), Testläufe haben
+  // es am 18./19.12.2026 für echte Mails leergefressen. Antwort sieht für den Aufrufer aus wie ein Erfolg.
+  const alleEmpf = [...liste(b.to), ...liste(b.cc), ...liste(b.bcc)];
+  if (alleEmpf.length && alleEmpf.every((x) => /@resend\.dev$/i.test(x))) return jsonResp({ id: 'test-nicht-gesendet', test: true });
   const body = { from, to: liste(b.to), subject: String(b.subject).slice(0, 300) };
   if (b.reply_to) body.reply_to = b.reply_to;
   if (b.cc) body.cc = liste(b.cc);
