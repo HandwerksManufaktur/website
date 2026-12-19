@@ -865,6 +865,10 @@ SUSSMANN_FILM = True
 SUS_FILM_KERN = '<video playsinline preload="none" data-hand data-poster="/start-neu/bilder/sussmann-wagen-duo.webp" src="/static/assets/vid/sussmann-testimonial.mp4" style="object-position:50% 30%"></video><button class="play" type="button" aria-label="Video abspielen: Erich Sussmann GmbH · Kirchheim"><span><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></span><small>2:57 · Patrick Wähnl</small></button>'
 
 
+# Stimpfle-Kundenfilm (Interview 18.12.2026, Fassung 18; Noah, 19.12.2026: „nimm die überall mit rein“)
+STI_FILM_KERN = '<video playsinline preload="none" data-hand data-poster="/start-neu/bilder/stimpfle-werkstatt.webp" src="/static/assets/vid/stimpfle-testimonial.mp4" style="object-position:50% 30%"></video><button class="play" type="button" aria-label="Video abspielen: Stimpfle Sanitär &amp; Heizung · Stadtbergen"><span><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></span><small>2:03 · Yannick Stimpfle</small></button>'
+
+
 FILM_FENSTER_CSS = '<style>/* Kundenfilm füllt beim Abspielen sein Fenster genau: Fenster nimmt 16:9 an, kein Rand, nichts beschnitten (Noah, 25.11.2026) */.erg.laeuft .erg-film{aspect-ratio:16/9}.erg.laeuft .erg-film video{object-fit:cover;background:var(--tinte)}</style>'
 
 
@@ -880,7 +884,9 @@ def ergebnisse_aktuell(seite):
                       '<div class="erg-film">' + SUS_FILM_KERN + '</div>')
     h = h.replace('<img src="/static/assets/img/_800/fall/stimpfle-team.webp" alt="Drei Monteure von Stimpfle Sanitär und Heizung vor dem Firmenwagen" loading="lazy" decoding="async" style="object-position:50% 22%">',
                   '<img src="/start-neu/bilder/stimpfle-werkstatt.webp" alt="Das Team von Stimpfle Sanitär und Heizung in der Werkstatt" loading="lazy" decoding="async" style="object-position:50% 30%">')
-    h = h.replace('<em>3 Bad-Anfragen</em><span>in den ersten 3 Tagen</span>', '<em>10 Bad-Anfragen</em><span>3 Projekte im Angebot, bis ca. 31.000&nbsp;€</span>')
+    h = h.replace('<em>3 Bad-Anfragen</em><span>in den ersten 3 Tagen</span>', '<em>27 Bad-Anfragen</em><span>8 Termine vor Ort, erste Aufträge gewonnen</span>')
+    h = h.replace('<div class="erg-film"><img src="/start-neu/bilder/stimpfle-werkstatt.webp" alt="Das Team von Stimpfle Sanitär und Heizung in der Werkstatt" loading="lazy" decoding="async" style="object-position:50% 30%"></div>',
+                  '<div class="erg-film">' + STI_FILM_KERN + '</div>')
     h = h.replace('Die Werbung läuft seit dem 29. Oktober im Umkreis von Stadtbergen.', 'Die Anzeigen laufen seit dem 29. Oktober im Umkreis von Stadtbergen.')
     # Ob Anzeigen pausieren oder ein Kunde weitermacht, steht nie auf der Seite (Noah, 19.11.2026: „das NIE erwähnen“)
     h = h.replace(', die Werbung pausiert deshalb bis Februar.', '.').replace(', die Anzeigen pausieren deshalb bis Februar.', '.')
@@ -1571,9 +1577,10 @@ NEU_SEK = ('<section class="sek senft-sek" id="ergebnisse"><div class="wrap"><di
                     figur=('<figure class="senft-bild senft-film erg reveal"><div class="erg-film">' + SUS_FILM_KERN + '</div></figure>') if SUSSMANN_FILM else None)
            + _folge(2, "Senftleben Haustechnik in Ehingen", "Daraus 15 Termine vor Ort.", "", "", "45", "Bad-Anfragen",
                     "Qualifizierte Anfragen aus dem 30-km-Umkreis, mehrere Aufträge abgeschlossen.", marke="senftleben", figur=_SENFT_FILM)
-           + _folge(3, "Stimpfle Sanitär &amp; Heizung in Stadtbergen", "3 Termine vor Ort in den ersten 3 Tagen.", "/start-neu/bilder/stimpfle-werkstatt.webp",
-                    "Das Team von Stimpfle Sanitär und Heizung in der Werkstatt", "7", "Bad-Anfragen",
-                    "Die Anzeigen laufen seit dem 29. Oktober im Umkreis von Stadtbergen.", pos="50% 30%", marke="stimpfle")
+           + _folge(3, "Stimpfle Sanitär &amp; Heizung in Stadtbergen", "Daraus 8 Termine vor Ort.", "/start-neu/bilder/stimpfle-werkstatt.webp",
+                    "Das Team von Stimpfle Sanitär und Heizung in der Werkstatt", "27", "Bad-Anfragen",
+                    "Die Anzeigen laufen seit dem 29. Oktober im Umkreis von Stadtbergen.", pos="50% 30%", marke="stimpfle",
+                    figur='<figure class="senft-bild senft-film erg reveal"><div class="erg-film">' + STI_FILM_KERN + '</div></figure>')
            + '</section>' + SENFT_CSS +
            '<style>.senft-film.erg{display:block;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;flex:none;transform:none}'
            '.senft-film .erg-film{position:relative;height:100%}.senft-film video{width:100%;height:100%;object-fit:cover;display:block}.senft-film.erg.laeuft{aspect-ratio:16/9}.senft-film.erg.laeuft .erg-film{aspect-ratio:auto}.senft-film.erg.laeuft video{object-fit:cover}'
