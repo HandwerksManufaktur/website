@@ -159,7 +159,7 @@ def main_html():
     ablauf = "".join(f'<li class="kr-schritt reveal"><span class="kr-snr">{i + 1}</span><h3>{t}</h3><p>{x}</p></li>'
                      for i, (t, x) in enumerate(ABLAUF))
     du = ('<article class="team-karte reveal"><div class="tk-bild"><img src="/static/assets/img/team/team-rudolf.webp?v=5" alt="Rudolf" width="800" height="1000" loading="lazy" decoding="async">'
-          '<div class="tk-name"><b>Rudolf</b><span>Websites &amp; Anzeigen</span></div></div><p>Baut die Seiten und Anzeigen.</p></article>'
+          '<div class="tk-name"><b>Rudolf</b><span>Anzeigen &amp; Websites</span></div></div><p>Baut die Seiten und Anzeigen.</p></article>'
           f'<a class="team-karte team-du kr-du reveal" href="#bewerben"><div class="tk-bild"><img src="/static/assets/img/team/team-du.webp" alt="" width="800" height="1000" loading="lazy" decoding="async">'
           f'<div class="tk-name"><b>Du?</b><span>Dein Platz im Team</span></div></div><p class="tk-knopf">Jetzt bewerben {PFEIL}</p></a>')
     KENNEN = [
