@@ -915,6 +915,10 @@ s.h = s.h.replace('<h2>So sehen unsere Seiten aus.</h2>', '<h2>Bezugsfertig.</h2
 _a = s.h.index('<section class="sek laufband" id="gefunden">'); s.h = s.h[:_a] + s.h[s.h.index('</section>', _a) + len('</section>'):]
 # Satz unter „Über 150 Betriebe vertrauen uns.“ fällt weg (Noah, 21.11.2026: „Von der Zimmerei über den Heizungsbauer bis zum Autohaus.“ das weg)
 s.ersetze(' Von der Zimmerei bis zum Autohaus.', '')
+# Köpfe unserer Kunden neben „Über 150 Betriebe vertrauen uns.“ (Noah, 21.12.2026: „diese Köpfe … 150 Handwerksbetriebe
+# vertrauen uns … es reichen ja, wenn man so zehn oder fünfzehn hat“). Ausgeschnitten aus unseren Drehtagen, static/assets/img/koepfe/.
+_koepfe = "".join(f'<img src="/static/assets/img/koepfe/kopf-{i:02d}.webp?v=2" alt="" width="48" height="48" decoding="async">' for i in range(1, 18))
+s.ersetze('<p><b>Über 150 Betriebe vertrauen uns.</b></p>', f'<div class="vk"><span class="koepfe" aria-hidden="true">{_koepfe}<i>150+</i></span><p><b>Über 150 Betriebe vertrauen uns.</b></p></div>')
 # Unter „Wer hinter der Handwerksmanufaktur steht“: Foto & Video. Noah, 20.11.2026: „einfach eine Art Bildergalerie … sehr
 # strukturiert, mit Bildern, die … langsam durchläuft … ausschließlich Content, den wir gemacht haben … und auch nicht so quer …
 # kann ein bisschen dezenter sein“ (ersetzt die schräge, laute Wand vom 19.11.): zwei gerade Reihen, alle Kacheln gleich groß
