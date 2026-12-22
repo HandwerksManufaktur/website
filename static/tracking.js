@@ -218,6 +218,15 @@ if (echt && !test && !eingebettet) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') dauer(); else ab = Date.now(); });
   addEventListener('pagehide', dauer);
   window.hwmZaehler = { s: senden, id };
+  // Video-Messung (23.12.2026, Noah: „wie lange bleiben die auf den Videos“): je Video nur mit Ton — Start, 25/50/75/100 % und Sekunden mit Ton (art w, ziel „<video>:<marke>“)
+(function(S){var V=new WeakMap(),mk=function(v){if(!V.has(v))V.set(v,{n:(v.id||v.getAttribute('data-name')||'video').slice(0,30),sek:0,t0:0,m:{}});return V.get(v)},ist=function(v){return v&&v.tagName==='VIDEO'},
+an=function(v){var o=mk(v);if(!o.t0)o.t0=Date.now();if(!o.m.s){o.m.s=1;S('w',{z:o.n+':start'})}},stop=function(v){var o=mk(v);if(o.t0){o.sek+=(Date.now()-o.t0)/1000;o.t0=0}};
+document.addEventListener('play',function(e){if(ist(e.target)&&!e.target.muted)an(e.target)},true);
+document.addEventListener('volumechange',function(e){var v=e.target;if(!ist(v))return;if(v.muted)stop(v);else if(!v.paused)an(v)},true);
+document.addEventListener('pause',function(e){if(ist(e.target))stop(e.target)},true);
+document.addEventListener('timeupdate',function(e){var v=e.target;if(!ist(v)||v.muted||!v.duration)return;var o=mk(v),p=v.currentTime/v.duration*100;[25,50,75,100].forEach(function(q){if(p>=(q===100?97:q)&&!o.m[q]){o.m[q]=1;S('w',{z:o.n+':'+q})}})},true);
+var ende=function(){document.querySelectorAll('video').forEach(function(v){if(!V.has(v))return;var o=V.get(v),lief=!!o.t0;stop(v);if(lief)o.t0=Date.now();var k=Math.round(o.sek);if(k>0&&k!==o.g){o.g=k;S('w',{z:o.n+':sek:'+k})}})};
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')ende()});addEventListener('pagehide',ende)})(senden);
   try { const pl = document.createElement('script'); pl.async = true; pl.src = 'https://seiten-zaehler.handwerksmanufaktur.workers.dev/plus.js'; document.head.appendChild(pl); } catch (x) {}
   document.addEventListener('hwm:lead', e => senden('f', { z: (e.detail && e.detail.formular) || 'formular' }));
   const marken = [25, 50, 75, 100], erreicht = new Set();
